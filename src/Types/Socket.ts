@@ -108,6 +108,11 @@ export type SocketConfig = {
 
 	/** Enable recent message caching for retry handling */
 	enableRecentMessageCache: boolean
+	/**
+	 * ask your phone to resend a view-once message that WhatsApp withheld from this linked device.
+	 * The phone usually refuses, but if it answers the message arrives through messages.upsert. Default false.
+	 */
+	viewOnceResend: boolean
 
 	/**
 	 * Returns if a jid should be ignored,

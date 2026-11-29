@@ -108,8 +108,15 @@ function isValidEnforcementType(value: string | undefined): value is ReachoutTim
 }
 
 export const makeMessagesRecvSocket = (config: SocketConfig) => {
-	const { logger, retryRequestDelayMs, maxMsgRetryCount, getMessage, shouldIgnoreJid, enableAutoSessionRecreation } =
-		config
+	const {
+		logger,
+		retryRequestDelayMs,
+		maxMsgRetryCount,
+		getMessage,
+		shouldIgnoreJid,
+		enableAutoSessionRecreation,
+		viewOnceResend
+	} = config
 	const sock = makeMessagesSocket(config)
 	const {
 		userDevicesCache,
@@ -1636,10 +1643,20 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 						// Check if this is eligible for placeholder resend (matching WA Web filters).
 						const unavailableNode = getBinaryNodeChild(node, 'unavailable')
 						const unavailableType = unavailableNode?.attrs?.type
+						if (unavailableType === 'view_once_unavailable_fanout') {
+							// WhatsApp deliberately withholds view-once content from linked devices. Tell the app that
+							// one arrived (the content itself is not available here)
+							ev.emit('view-once.unavailable', {
+								key: msg.key,
+								messageTimestamp: msg.messageTimestamp,
+								pushName: msg.pushName
+							})
+						}
+
 						if (
 							unavailableType === 'bot_unavailable_fanout' ||
 							unavailableType === 'hosted_unavailable_fanout' ||
-							unavailableType === 'view_once_unavailable_fanout'
+							(unavailableType === 'view_once_unavailable_fanout' && !viewOnceResend)
 						) {
 							logger.debug(
 								{ msgId: msg.key.id, unavailableType },

@@ -1,3 +1,8 @@
+# 1.6.4 (NYXCORE)
+
+- feat: new `view-once.unavailable` event. WhatsApp does not send the content of a view-once message to linked devices; it sends an empty "unavailable" notice. The event gives you the key, time and sender so a bot can show a notice instead of silently seeing nothing.
+- feat: `viewOnceResend` socket option (default `false`). When `true`, Bailey also asks the phone to resend a withheld view-once message; if the phone answers, it arrives through `messages.upsert`.
+
 # 1.6.3 (NYXCORE)
 
 - fix: the npm / GitHub links now point to the real repository (NYXCORE-X/NYXCORE-BAILEY). `homepage`, `repository` (with type) and `bugs` were wrong, which also breaks npm provenance.

@@ -69,6 +69,12 @@ export type BaileysEventMap = {
 	 * if requestId is provided, then the messages was received from the phone due to it being unavailable
 	 *  */
 	'messages.upsert': { messages: WAMessage[]; type: MessageUpsertType; requestId?: string }
+	/**
+	 * WhatsApp does not deliver the content of a view-once message to linked devices: it sends an empty
+	 * "unavailable" notice instead. This event tells you that one arrived (who, where, when) so you can
+	 * show a notice; the photo / video itself can only be opened on the phone.
+	 */
+	'view-once.unavailable': { key: WAMessageKey; messageTimestamp?: unknown; pushName?: string | null }
 	/** message was reacted to. If reaction was removed -- then "reaction.text" will be falsey */
 	'messages.reaction': { key: WAMessageKey; reaction: proto.IReaction }[]
 
