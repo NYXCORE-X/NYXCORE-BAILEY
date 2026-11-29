@@ -1,3 +1,7 @@
+# 1.6.5 (NYXCORE)
+
+- fix: console flood of `Failed to decrypt message with any known session...`. When a paired session sat idle for a long time before the bot started, every queued old message printed its own libsignal error line. Bailey now hides those lines and prints one summary instead: `N old messages could not be decrypted (the session was idle for a while) - skipped.`
+
 # 1.6.4 (NYXCORE)
 
 - feat: new `view-once.unavailable` event. WhatsApp does not send the content of a view-once message to linked devices; it sends an empty "unavailable" notice. The event gives you the key, time and sender so a bot can show a notice instead of silently seeing nothing.

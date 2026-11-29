@@ -1,10 +1,12 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults'
 import type { UserFacingSocketConfig } from '../Types'
 import { makeCommunitiesSocket } from './communities'
+import { installSignalLogFilter } from '../Utils/signal-log-filter'
 import { makeNyxHelpers } from './nyx-helpers'
 
 // export the last socket layer
 const makeWASocket = (config: UserFacingSocketConfig) => {
+	installSignalLogFilter()
 	const newConfig = {
 		...DEFAULT_CONNECTION_CONFIG,
 		...config
