@@ -6,7 +6,17 @@
  * This installs a small console filter that swallows those lines and prints ONE summary line
  * after the burst ends. Everything else on the console is untouched.
  */
-const NOISE = [/Failed to decrypt message with any known session/i, /^Session error:/i, /Bad MAC/i, /No matching sessions found for message/i, /Closing open session in favor of incoming prekey bundle/i, /Closing session:/i, /Opening session:/i, /Removing old closed session/i, /Migrating session to:/i]
+const NOISE = [
+	/Failed to decrypt message with any known session/i,
+	/^Session error:/i,
+	/Bad MAC/i,
+	/No matching sessions found for message/i,
+	/Closing open session in favor of incoming prekey bundle/i,
+	/Closing session:/i,
+	/Opening session:/i,
+	/Removing old closed session/i,
+	/Migrating session to:/i
+]
 
 let installed = false
 
@@ -24,14 +34,14 @@ export const installSignalLogFilter = (opts: { quiet?: boolean } = {}) => {
 		const n = suppressed
 		suppressed = 0
 		if (!opts.quiet) {
-			original.log(`[nyxcorebailey] ${n} old message${n === 1 ? '' : 's'} could not be decrypted (the session was idle for a while) - skipped.`)
+			original.log(
+				`[nyxcorebailey] ${n} old message${n === 1 ? '' : 's'} could not be decrypted (the session was idle for a while) - skipped.`
+			)
 		}
 	}
 
 	const text = (args: unknown[]) =>
-		args
-			.map(a => (typeof a === 'string' ? a : a instanceof Error ? `${a.name}: ${a.message}` : ''))
-			.join(' ')
+		args.map(a => (typeof a === 'string' ? a : a instanceof Error ? `${a.name}: ${a.message}` : '')).join(' ')
 
 	const original = { log: console.log.bind(console) }
 	for (const level of ['log', 'info', 'warn', 'error'] as const) {
