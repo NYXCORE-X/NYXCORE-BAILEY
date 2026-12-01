@@ -1,3 +1,9 @@
+# 1.6.6 (NYXCORE)
+
+- chore: synced with official Baileys 7.0.0 (2026-12-01). Already identical in this fork: the protocolMessage spoofing guard (fake history-sync / app-state-key-share / LID-mapping / PDO responses from other people are dropped), the Signal/LID/event-buffer code, and the REVOKE / MESSAGE_EDIT / ephemeral handling.
+- fix: media on `a.whatsapp.net` (stickers, voice notes, images) now downloads from the default media host using `directPath`. The old host does not resolve, so those downloads failed.
+- chore: WhatsApp Web version updated to 2.3000.1056491763.
+
 # 1.6.5 (NYXCORE)
 
 - fix: console flood of `Failed to decrypt message with any known session...`. When a paired session sat idle for a long time before the bot started, every queued old message printed its own libsignal error line. Bailey now hides those lines and prints one summary instead: `N old messages could not be decrypted (the session was idle for a while) - skipped.`
