@@ -104,11 +104,21 @@ export const makeChatTools = (sock: AnySock, opts: ChatToolsOptions = {}) => {
 	const deleteChat = (jid: string, last?: any) => modify({ delete: true, lastMessages: range(last) }, jid)
 	const pinChat = (jid: string) => modify({ pin: true }, jid)
 	const unpinChat = (jid: string) => modify({ pin: false }, jid)
-	/** mute for `ms` milliseconds (e.g. 8 * 3600 * 1000) */
-	const muteChat = (jid: string, ms: number) => modify({ mute: Date.now() + ms }, jid)
+	/** mute for `ms` milliseconds (e.g. 8 * 3600 * 1000), or 'always' */
+	const muteChat = (jid: string, ms: number | 'always') =>
+		modify({ mute: ms === 'always' ? -1 : Date.now() + ms }, jid)
 	const unmuteChat = (jid: string) => modify({ mute: null }, jid)
 	const markChatRead = (jid: string, last?: any) => modify({ markRead: true, lastMessages: range(last) }, jid)
 	const markChatUnread = (jid: string, last?: any) => modify({ markRead: false, lastMessages: range(last) }, jid)
+
+	/** star / unstar one message: key = { id, fromMe } */
+	const starMessage = (jid: string, key: { id: string; fromMe?: boolean }, star = true) =>
+		modify({ star: { messages: [{ id: key.id, fromMe: !!key.fromMe }], star } }, jid)
+	const unstarMessage = (jid: string, key: { id: string; fromMe?: boolean }) => starMessage(jid, key, false)
+
+	/** put a chat under one of your labels (WhatsApp Business labels) / take it off again */
+	const labelChat = (jid: string, labelId: string) => modify({ addChatLabel: { labelId } }, jid)
+	const unlabelChat = (jid: string, labelId: string) => modify({ removeChatLabel: { labelId } }, jid)
 
 	/**
 	 * Disappearing messages for a private chat or a group.
@@ -138,6 +148,10 @@ export const makeChatTools = (sock: AnySock, opts: ChatToolsOptions = {}) => {
 		unmuteChat,
 		markChatRead,
 		markChatUnread,
+		starMessage,
+		unstarMessage,
+		labelChat,
+		unlabelChat,
 		setDisappearing,
 		pinMessage,
 		unpinMessage

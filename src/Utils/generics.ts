@@ -236,40 +236,62 @@ export const bindWaitForConnectionUpdate = (ev: BaileysEventEmitter) => bindWait
  * utility that fetches latest baileys version from the master branch.
  * Use to ensure your WA connection is always on the latest version
  */
+let versionCache: { at: number; version: WAVersion } | undefined
+const VERSION_CACHE_MS = 10 * 60 * 1000
+const VERSION_SOURCES = [
+	'https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/index.ts',
+	'https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/baileys-version.json'
+]
+
+/** pulls `[2, 3000, 123]` out of either the TS source or the json file, wherever it sits in the file */
+export const parseWaVersion = (text: string): WAVersion | undefined => {
+	const m =
+		text.match(/version\s*=\s*\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/) ||
+		text.match(/\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/)
+	return m ? ([parseInt(m[1]!), parseInt(m[2]!), parseInt(m[3]!)] as WAVersion) : undefined
+}
+
+/**
+ * utility that fetches latest baileys version from the master branch.
+ * Use to ensure your WA connection is always on the latest version.
+ * Tries more than one source, gives up after 8 seconds each, remembers the answer for 10 minutes and falls back to
+ * the version bundled with this package, so a slow or blocked GitHub never stops the bot from starting.
+ */
 export const fetchLatestBaileysVersion = async (options: RequestInit = {}) => {
-	const URL = 'https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/index.ts'
-	try {
-		const response = await fetch(URL, {
-			dispatcher: options.dispatcher,
-			method: 'GET',
-			headers: options.headers
-		})
-		if (!response.ok) {
-			throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status })
-		}
+	if (versionCache && Date.now() - versionCache.at < VERSION_CACHE_MS) {
+		return { version: versionCache.version, isLatest: true }
+	}
 
-		const text = await response.text()
-		// Extract version from line 7 (const version = [...])
-		const lines = text.split('\n')
-		const versionLine = lines[6] // Line 7 (0-indexed)
-		const versionMatch = versionLine!.match(/const version = \[(\d+),\s*(\d+),\s*(\d+)\]/)
-
-		if (versionMatch) {
-			const version = [parseInt(versionMatch[1]!), parseInt(versionMatch[2]!), parseInt(versionMatch[3]!)] as WAVersion
-
-			return {
-				version,
-				isLatest: true
+	let lastError: unknown
+	for (const url of VERSION_SOURCES) {
+		const abort = new AbortController()
+		const timer = setTimeout(() => abort.abort(), 8000)
+		try {
+			const response = await fetch(url, {
+				dispatcher: options.dispatcher,
+				method: 'GET',
+				headers: options.headers,
+				signal: abort.signal
+			})
+			if (!response.ok) {
+				throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status })
 			}
-		} else {
-			throw new Error('Could not parse version from Defaults/index.ts')
+
+			const version = parseWaVersion(await response.text())
+			if (!version) throw new Error(`Could not parse version from ${url}`)
+			versionCache = { at: Date.now(), version }
+			return { version, isLatest: true }
+		} catch (error) {
+			lastError = error
+		} finally {
+			clearTimeout(timer)
 		}
-	} catch (error) {
-		return {
-			version: baileysVersion as WAVersion,
-			isLatest: false,
-			error
-		}
+	}
+
+	return {
+		version: baileysVersion as WAVersion,
+		isLatest: false,
+		error: lastError
 	}
 }
 

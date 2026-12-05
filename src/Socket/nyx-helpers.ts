@@ -8,6 +8,8 @@
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
  *   presence     keepPresence (always online / always offline)
+ *   health       startDeafWatch (detects a connected but deaf session)
+ *   humanize     humanSend (queue + jitter + typing + per-chat limit; anti-ban)
  *   html         sendHtmlFile, sendAnimatedPreview, sendHtmlWithPreview, sendHtmlPage,
  *                renderHtmlPreview, canRenderHtmlPreview
  *
@@ -19,7 +21,9 @@ import { makeCards } from './nyx/cards'
 import { makeChannels } from './nyx/channels'
 import { makeChatTools } from './nyx/chats'
 import { makeGroupStatus } from './nyx/groupStatus'
+import { makeHealth } from './nyx/health'
 import { makeHtml } from './nyx/html'
+import { makeHumanizer } from './nyx/humanize'
 import { makePairing } from './nyx/pairing'
 import { makePresence } from './nyx/presence'
 import { type AnySock, formatPairingCode, normalizePhone, parseChannelInvite } from './nyx/shared'
@@ -31,6 +35,7 @@ export type { SafePairingOptions } from './nyx/shared'
 export type { ArticleCardOptions } from './nyx/cards'
 export type { DisappearingDuration } from './nyx/chats'
 export { disappearingSeconds } from './nyx/chats'
+export { ANTI_BAN_TIPS } from './nyx/humanize'
 
 export const makeNyxHelpers = (sock: AnySock) => ({
 	...makePairing(sock),
@@ -41,6 +46,8 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeCards(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),
+	...makeHealth(sock),
+	...makeHumanizer(sock),
 	...makeHtml(sock),
 	renderHtmlPreview,
 	canRenderHtmlPreview

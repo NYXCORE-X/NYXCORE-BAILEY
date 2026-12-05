@@ -1,3 +1,12 @@
+# 1.7.0 (NYXCORE)
+
+- feat: `getReconnectPlan(code, attempt)` tells an app what to do after a close (401/403/419 stop, 408 and 503 back off, 428 quick retry, 500 clears the session on the 3rd time, 515 restart now).
+- feat: `fetchLatestBaileysVersion` is harder to break: two sources, 8 second timeout, 10 minute cache, finds the version anywhere in the file and falls back to the bundled version.
+- feat: `startDeafWatch({ quietMs, onDeaf })` detects a connected session that stopped receiving messages and emits `nyx.deaf`.
+- feat: `humanSend(jid, content)` anti-ban send queue: minimum gap + jitter, typing indicator, per-chat limit. `ANTI_BAN_TIPS` has the warm-up advice.
+- feat: `starMessage`, `unstarMessage`, `labelChat`, `unlabelChat`; `muteChat(jid, 'always')`.
+- note: socket-close memory cleanup, the protocolMessage spoofing guard and the LID/Signal code already match official Baileys 7.0.0.
+
 # 1.6.6 (NYXCORE)
 
 - chore: synced with official Baileys 7.0.0 (2026-12-01). Already identical in this fork: the protocolMessage spoofing guard (fake history-sync / app-state-key-share / LID-mapping / PDO responses from other people are dropped), the Signal/LID/event-buffer code, and the REVOKE / MESSAGE_EDIT / ephemeral handling.
