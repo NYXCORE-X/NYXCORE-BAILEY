@@ -105,8 +105,7 @@ export const makeChatTools = (sock: AnySock, opts: ChatToolsOptions = {}) => {
 	const pinChat = (jid: string) => modify({ pin: true }, jid)
 	const unpinChat = (jid: string) => modify({ pin: false }, jid)
 	/** mute for `ms` milliseconds (e.g. 8 * 3600 * 1000), or 'always' */
-	const muteChat = (jid: string, ms: number | 'always') =>
-		modify({ mute: ms === 'always' ? -1 : Date.now() + ms }, jid)
+	const muteChat = (jid: string, ms: number | 'always') => modify({ mute: ms === 'always' ? -1 : Date.now() + ms }, jid)
 	const unmuteChat = (jid: string) => modify({ mute: null }, jid)
 	const markChatRead = (jid: string, last?: any) => modify({ markRead: true, lastMessages: range(last) }, jid)
 	const markChatUnread = (jid: string, last?: any) => modify({ markRead: false, lastMessages: range(last) }, jid)

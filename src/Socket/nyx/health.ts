@@ -47,6 +47,7 @@ export const makeHealth = (sock: AnySock) => {
 				} catch {}
 			}
 		}, opts.checkEveryMs ?? 60_000)
+
 		;(timer as any)?.unref?.()
 
 		return () => {

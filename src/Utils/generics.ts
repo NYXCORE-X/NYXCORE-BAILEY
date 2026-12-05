@@ -274,7 +274,9 @@ export const fetchLatestBaileysVersion = async (options: RequestInit = {}) => {
 				signal: abort.signal
 			})
 			if (!response.ok) {
-				throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status })
+				throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, {
+					statusCode: response.status
+				})
 			}
 
 			const version = parseWaVersion(await response.text())
