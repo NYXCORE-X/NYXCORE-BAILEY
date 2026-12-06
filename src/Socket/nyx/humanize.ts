@@ -49,6 +49,7 @@ export const makeHumanizer = (sock: AnySock) => {
 
 			if (opts.typing !== false && (content?.text || content?.caption)) {
 				const len = String(content.text || content.caption).length
+
 				try {
 					await sock.sendPresenceUpdate('composing', jid)
 					await sleep(Math.min(4000, 400 + len * 25) * (0.7 + Math.random() * 0.6))

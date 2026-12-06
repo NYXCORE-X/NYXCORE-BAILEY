@@ -1,5 +1,5 @@
-import { EventEmitter } from 'events'
 import { describe, expect, it, jest } from '@jest/globals'
+import { EventEmitter } from 'events'
 import { makeHealth } from '../../Socket/nyx/health'
 import { makeHumanizer } from '../../Socket/nyx/humanize'
 

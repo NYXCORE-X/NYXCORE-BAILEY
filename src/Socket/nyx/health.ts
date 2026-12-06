@@ -39,9 +39,11 @@ export const makeHealth = (sock: AnySock) => {
 			if (quietFor >= quietMs) {
 				fired = true
 				const info = { quietForMs: quietFor, lastInboundAt }
+
 				try {
 					opts.onDeaf?.(info)
 				} catch {}
+
 				try {
 					sock.ev.emit('nyx.deaf', info)
 				} catch {}
@@ -52,6 +54,7 @@ export const makeHealth = (sock: AnySock) => {
 
 		return () => {
 			clearInterval(timer)
+
 			try {
 				sock.ev.off('messages.upsert', onUpsert)
 			} catch {}
