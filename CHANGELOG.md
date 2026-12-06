@@ -1,3 +1,15 @@
+# 1.8.0 (NYXCORE)
+
+- security: synced with official Baileys 7.0.1 and 7.0.2 security releases (applied on top of this fork, nothing of NYXCORE removed):
+  - Noise handshake now verifies the full certificate chain and rejects undecodable certificate details.
+  - Media downloads validate the URL and check the media MAC; credential headers are dropped on cross-host redirects.
+  - Link previews only fetch public addresses, check addresses at connect time, follow redirects safely and decode bodies only for 2xx responses.
+  - A stanza handler that throws no longer stops the socket; retry receipts are only answered for messages we sent.
+  - Sender key distribution group ids are validated; libsignal session entries are redacted in logs; `Curve.verify` returns its result.
+  - The `<status>` stanza is handled and acknowledged.
+- chore: dependencies bumped (libsignal ^6.0.1, protobufjs ^7.6.5, ws ^8.21.0, music-metadata ^11.16.0, link-preview-js 3 or 4).
+- not ported on purpose: the 7.1.0 monorepo rewrite (new libsignal workspace, SQLite auth state, new core package). It changes the install and build layout, so it needs its own careful release. Your multi-file auth state and NYXCORE helpers stay as they are.
+
 # 1.7.0 (NYXCORE)
 
 - feat: `getReconnectPlan(code, attempt)` tells an app what to do after a close (401/403/419 stop, 408 and 503 back off, 428 quick retry, 500 clears the session on the 3rd time, 515 restart now).
