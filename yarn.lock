@@ -3214,7 +3214,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-
 "balanced-match@npm:^1.0.0":
   version: 1.0.2
   resolution: "balanced-match@npm:1.0.2"
