@@ -105,7 +105,7 @@ describe('payment request', () => {
 
 describe('group status helpers', () => {
 	it('recognises a group status and deletes one', async () => {
-		const sendMessage = jest.fn(async () => ({}))
+		const sendMessage = jest.fn(async (..._args: any[]) => ({}))
 		const gs = makeGroupStatus({ sendMessage } as any)
 		const msg = { key: { remoteJid: 'g@g.us', participant: 'a@s.whatsapp.net', id: 'S1' }, message: { groupStatusMessageV2: {} } }
 		expect(gs.groupStatusInfo(msg)).toMatchObject({ groupJid: 'g@g.us', sender: 'a@s.whatsapp.net' })
