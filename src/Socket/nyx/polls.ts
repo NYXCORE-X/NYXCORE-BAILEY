@@ -21,7 +21,10 @@ export interface PollTally {
 	updatedAt: number
 }
 
-const trackers = new WeakMap<object, Map<string, { chat: string; votes: Map<string, { options: string[]; t: number }> }>>()
+const trackers = new WeakMap<
+	object,
+	Map<string, { chat: string; votes: Map<string, { options: string[]; t: number }> }>
+>()
 
 export const makePolls = (sock: AnySock) => {
 	let polls = trackers.get(sock)
@@ -78,7 +81,8 @@ export const makePolls = (sock: AnySock) => {
 			msg?.ephemeralMessage?.message?.pollCreationMessageV3 ||
 			msg?.ephemeralMessage?.message?.pollCreationMessageV2
 		if (!inner) throw new Error('That message is not a poll.')
-		const secret = msg.messageContextInfo?.messageSecret || msg.ephemeralMessage?.message?.messageContextInfo?.messageSecret
+		const secret =
+			msg.messageContextInfo?.messageSecret || msg.ephemeralMessage?.message?.messageContextInfo?.messageSecret
 		if (!secret) throw new Error('The poll secret is not available, so this poll cannot be voted on from here.')
 		const known: string[] = (inner.options || []).map((o: any) => String(o.optionName || ''))
 		const wanted: string[] = []

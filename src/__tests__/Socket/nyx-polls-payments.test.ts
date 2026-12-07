@@ -1,10 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { EventEmitter } from 'events'
-import { sha256 } from '../../Utils/crypto'
-import { decryptPollVote, encryptPollVote } from '../../Utils/process-message'
 import { makeGroupStatus } from '../../Socket/nyx/groupStatus'
 import { makePayments } from '../../Socket/nyx/payments'
 import { makePolls } from '../../Socket/nyx/polls'
+import { sha256 } from '../../Utils/crypto'
+import { decryptPollVote, encryptPollVote } from '../../Utils/process-message'
 
 const ctx = {
 	pollCreatorJid: '111@s.whatsapp.net',
@@ -66,7 +66,11 @@ describe('voting', () => {
 		key: { id: 'POLL1', remoteJid: 'g@g.us', participant: '111@s.whatsapp.net', fromMe: false },
 		message: {
 			messageContextInfo: { messageSecret: new Uint8Array(32).fill(7) },
-			pollCreationMessageV3: { name: 'Q', options: [{ optionName: 'Yes' }, { optionName: 'No' }], selectableOptionsCount: 1 }
+			pollCreationMessageV3: {
+				name: 'Q',
+				options: [{ optionName: 'Yes' }, { optionName: 'No' }],
+				selectableOptionsCount: 1
+			}
 		}
 	}
 
@@ -84,7 +88,9 @@ describe('voting', () => {
 		const polls = makePolls(sock)
 		await expect(polls.votePoll(poll, ['Maybe'])).rejects.toThrow(/not one of the options/)
 		await expect(polls.votePoll(poll, ['Yes', 'No'])).rejects.toThrow(/only one choice/)
-		await expect(polls.votePoll({ key: poll.key, message: { conversation: 'hi' } }, ['Yes'])).rejects.toThrow(/not a poll/)
+		await expect(polls.votePoll({ key: poll.key, message: { conversation: 'hi' } }, ['Yes'])).rejects.toThrow(
+			/not a poll/
+		)
 	})
 })
 
@@ -105,9 +111,12 @@ describe('payment request', () => {
 
 describe('group status helpers', () => {
 	it('recognises a group status and deletes one', async () => {
-		const sendMessage = jest.fn(async (..._args: any[]) => ({}))
+		const sendMessage = jest.fn<(...a: any[]) => Promise<unknown>>(async () => ({}))
 		const gs = makeGroupStatus({ sendMessage } as any)
-		const msg = { key: { remoteJid: 'g@g.us', participant: 'a@s.whatsapp.net', id: 'S1' }, message: { groupStatusMessageV2: {} } }
+		const msg = {
+			key: { remoteJid: 'g@g.us', participant: 'a@s.whatsapp.net', id: 'S1' },
+			message: { groupStatusMessageV2: {} }
+		}
 		expect(gs.groupStatusInfo(msg)).toMatchObject({ groupJid: 'g@g.us', sender: 'a@s.whatsapp.net' })
 		expect(gs.groupStatusInfo({ key: msg.key, message: { conversation: 'x' } })).toBeNull()
 		await gs.deleteGroupStatus('g@g.us', { id: 'S1' })

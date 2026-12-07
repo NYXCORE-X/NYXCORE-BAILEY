@@ -27,7 +27,9 @@ export const makeStatus = (sock: AnySock) => {
 		mentions: string[],
 		opts: { backgroundColor?: string; font?: number } = {}
 	) => {
-		const jids = mentions.map(m => (String(m).includes('@') ? String(m) : `${String(m).replace(/\D/g, '')}@s.whatsapp.net`))
+		const jids = mentions.map(m =>
+			String(m).includes('@') ? String(m) : `${String(m).replace(/\D/g, '')}@s.whatsapp.net`
+		)
 		if (!jids.length) throw new Error('Mention at least one person.')
 		return sock.sendStatus({ ...content, mentions: jids }, { statusJidList: jids, ...opts })
 	}
