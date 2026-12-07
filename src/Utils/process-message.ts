@@ -1,5 +1,6 @@
 /* eslint-disable max-depth */
 import { Boom } from '@hapi/boom'
+import { randomBytes } from 'crypto'
 import { proto } from '../../WAProto/index.js'
 import type {
 	AuthenticationCreds,
@@ -31,7 +32,7 @@ import {
 	jidEncode,
 	jidNormalizedUser
 } from '../WABinary'
-import { aesDecryptGCM, hmacSign, sha256 } from './crypto'
+import { aesDecryptGCM, aesEncryptGCM, hmacSign, sha256 } from './crypto'
 import { getKeyAuthor, toNumber } from './generics'
 import { downloadAndProcessHistorySyncNotification } from './history'
 import type { ILogger } from './logger'
@@ -261,6 +262,30 @@ export function decryptPollVote(
 	function toBinary(txt: string) {
 		return Buffer.from(txt)
 	}
+}
+
+/**
+ * Encrypt a poll vote (the opposite of decryptPollVote), so an account can vote in a poll.
+ * @param selectedOptions SHA256 hashes of the chosen option names
+ * @param ctx additional info about the poll
+ */
+export function encryptPollVote(
+	selectedOptions: Uint8Array[],
+	{ pollCreatorJid, pollMsgId, pollEncKey, voterJid }: PollContext
+): { encPayload: Uint8Array; encIv: Uint8Array } {
+	const sign = Buffer.concat([
+		Buffer.from(pollMsgId),
+		Buffer.from(pollCreatorJid),
+		Buffer.from(voterJid),
+		Buffer.from('Poll Vote'),
+		new Uint8Array([1])
+	])
+	const key0 = hmacSign(pollEncKey, new Uint8Array(32), 'sha256')
+	const encKey = hmacSign(sign, key0, 'sha256')
+	const aad = Buffer.from(`${pollMsgId}\u0000${voterJid}`)
+	const encIv = randomBytes(12)
+	const payload = proto.Message.PollVoteMessage.encode({ selectedOptions }).finish()
+	return { encPayload: aesEncryptGCM(payload, encKey, encIv, aad), encIv }
 }
 
 /**

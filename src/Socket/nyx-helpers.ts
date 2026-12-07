@@ -2,9 +2,11 @@
  * NYXCORE helpers: one object with everything extra, built from small modules in ./nyx:
  *   pairing      safePairingCode
  *   channels     followChannel, unfollowChannel, reactToChannelPost
- *   status       postTextStatus, postMediaStatus, viewStatus, reactToStatus
- *   groupStatus  postGroupTextStatus, postGroupMediaStatus
+ *   status       postTextStatus, postMediaStatus, postStatusWithMentions, viewStatus, reactToStatus
+ *   groupStatus  postGroupTextStatus, postGroupMediaStatus, deleteGroupStatus, groupStatusInfo
  *   stickerPack  sendStickerPack
+ *   polls        pollResults, votePoll
+ *   payments     requestPayment
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
  *   presence     keepPresence (always online / always offline)
@@ -25,6 +27,8 @@ import { makeHealth } from './nyx/health'
 import { makeHtml } from './nyx/html'
 import { makeHumanizer } from './nyx/humanize'
 import { makePairing } from './nyx/pairing'
+import { makePayments } from './nyx/payments'
+import { makePolls } from './nyx/polls'
 import { makePresence } from './nyx/presence'
 import { type AnySock, formatPairingCode, normalizePhone, parseChannelInvite } from './nyx/shared'
 import { makeStatus } from './nyx/status'
@@ -43,6 +47,8 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeStatus(sock),
 	...makeGroupStatus(sock),
 	...makeStickerPack(sock),
+	...makePolls(sock),
+	...makePayments(sock),
 	...makeCards(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),

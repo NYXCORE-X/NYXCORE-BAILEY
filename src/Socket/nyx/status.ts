@@ -18,6 +18,22 @@ export const makeStatus = (sock: AnySock) => {
 	const postMediaStatus = async (media: Record<string, unknown>, recipients: string[] = []) =>
 		sock.sendStatus(media, { statusJidList: recipients })
 
+	/**
+	 * Post a status that mentions people. They get a "mentioned you in a status" notice and can see it,
+	 * even when they are not in your contacts. mentions = phone numbers or jids.
+	 */
+	const postStatusWithMentions = async (
+		content: { text: string } | Record<string, unknown>,
+		mentions: string[],
+		opts: { backgroundColor?: string; font?: number } = {}
+	) => {
+		const jids = mentions.map(m =>
+			String(m).includes('@') ? String(m) : `${String(m).replace(/\D/g, '')}@s.whatsapp.net`
+		)
+		if (!jids.length) throw new Error('Mention at least one person.')
+		return sock.sendStatus({ ...content, mentions: jids }, { statusJidList: jids, ...opts })
+	}
+
 	/** Mark someone's status as viewed. key = the status message key. */
 	const viewStatus = async (key: { remoteJid?: string | null; id?: string | null; participant?: string | null }) =>
 		sock.readMessages([key])
@@ -38,6 +54,7 @@ export const makeStatus = (sock: AnySock) => {
 	return {
 		postTextStatus,
 		postMediaStatus,
+		postStatusWithMentions,
 		viewStatus,
 		reactToStatus
 	}

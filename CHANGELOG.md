@@ -1,3 +1,11 @@
+# 1.9.0 (NYXCORE)
+
+- feat: `votePoll(pollMessage, options)` votes in a poll from this account (`encryptPollVote` is the new opposite of `decryptPollVote`).
+- feat: `pollResults(pollId)` keeps a live tally from the socket's `poll.vote` event (latest vote of each voter, removed votes dropped).
+- feat: `requestPayment(jid, { amount, currency, note })` sends a payment request (shown only where WhatsApp payments exist).
+- feat: `deleteGroupStatus(groupJid, key)` and `groupStatusInfo(msg)` for group statuses.
+- feat: `postStatusWithMentions(content, mentions)` posts a status that mentions people.
+
 # 1.8.0 (NYXCORE)
 
 - security: synced with official Baileys 7.0.1 and 7.0.2 security releases (applied on top of this fork, nothing of NYXCORE removed):

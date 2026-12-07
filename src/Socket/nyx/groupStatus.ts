@@ -17,5 +17,22 @@ export const makeGroupStatus = (sock: AnySock) => {
 	const postGroupMediaStatus = (groupJid: string, media: Record<string, unknown>) =>
 		sock.sendGroupStatus(groupJid, media as any)
 
-	return { postGroupTextStatus, postGroupMediaStatus }
+	/** delete (revoke) a group status you posted. key = the status message key */
+	const deleteGroupStatus = (groupJid: string, key: { id?: string | null; participant?: string | null }) =>
+		sock.sendMessage(groupJid, {
+			delete: { remoteJid: groupJid, fromMe: true, id: key.id, participant: key.participant }
+		})
+
+	/** is this incoming message a status posted inside a group? returns who posted it, or null */
+	const groupStatusInfo = (msg: { key: any; message?: any }) => {
+		const m = msg?.message
+		if (!m?.groupStatusMessageV2 && !m?.groupStatusMessage) return null
+		return {
+			groupJid: msg.key.remoteJid as string,
+			sender: (msg.key.participant || msg.key.remoteJid) as string,
+			key: msg.key
+		}
+	}
+
+	return { postGroupTextStatus, postGroupMediaStatus, deleteGroupStatus, groupStatusInfo }
 }
