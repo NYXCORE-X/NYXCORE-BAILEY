@@ -1,5 +1,17 @@
 import type { BinaryNode } from '../WABinary'
 
+/**
+ * True when a message stanza was queued while offline and is older than maxAgeMs.
+ * `t` is the server timestamp in seconds.
+ */
+export function shouldSkipOfflineNode(node: BinaryNode, maxAgeMs: number, now = Date.now()): boolean {
+	if (!maxAgeMs || maxAgeMs <= 0) return false
+	if (!node.attrs.offline) return false
+	const t = Number(node.attrs.t)
+	if (!Number.isFinite(t) || t <= 0) return false
+	return now - t * 1000 > maxAgeMs
+}
+
 export type MessageType = 'message' | 'call' | 'receipt' | 'notification'
 
 type OfflineNode = {

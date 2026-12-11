@@ -1,3 +1,7 @@
+# 1.10.0 (NYXCORE)
+
+- feat: `offlineMaxAgeMs` socket option. After a long outage WhatsApp re-sends every message queued while offline, and decrypting thousands of them made the bot unresponsive for a long time. With this set (for example `10 * 60_000`), queued messages older than that are acknowledged without decrypting, so the connection is ready quickly. Default is 0 (keep everything), so nothing changes unless you set it.
+
 # 1.9.0 (NYXCORE)
 
 - feat: `votePoll(pollMessage, options)` votes in a poll from this account (`encryptPollVote` is the new opposite of `decryptPollVote`).

@@ -132,6 +132,12 @@ export type SocketConfig = {
 	 * Messages from that jid will also not be decrypted
 	 * */
 	shouldIgnoreJid: (jid: string) => boolean | undefined
+	/**
+	 * Skip (acknowledge without decrypting) messages that were queued while offline and are older than this many
+	 * milliseconds. Makes reconnecting after a long outage fast, because the backlog is not decrypted.
+	 * 0 (default) keeps every message.
+	 */
+	offlineMaxAgeMs: number
 
 	/**
 	 * Optionally patch the message before sending out
