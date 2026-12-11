@@ -1,3 +1,7 @@
+# 1.10.1 (NYXCORE)
+
+- fix: a message that fails to decrypt no longer holds up every message behind it. The retry request to WhatsApp (prekeys, network round trip and delay) now runs outside the shared message queue. Before, a pile of undecryptable messages (a session moved to a new host, a DM with a broken session) made the whole bot wait, so replies came late or not at all. At most 100 retry requests wait at once; beyond that the message is just acknowledged.
+
 # 1.10.0 (NYXCORE)
 
 - feat: `offlineMaxAgeMs` socket option. After a long outage WhatsApp re-sends every message queued while offline, and decrypting thousands of them made the bot unresponsive for a long time. With this set (for example `10 * 60_000`), queued messages older than that are acknowledged without decrypting, so the connection is ready quickly. Default is 0 (keep everything), so nothing changes unless you set it.

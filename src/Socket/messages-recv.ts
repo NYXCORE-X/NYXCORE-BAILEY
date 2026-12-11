@@ -119,6 +119,9 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		viewOnceResend
 	} = config
 	const sock = makeMessagesSocket(config)
+	// undecryptable messages waiting for their retry request (kept off the message queue, see handleMessage)
+	let pendingRetries = 0
+	const MAX_PENDING_RETRIES = 100
 	const {
 		userDevicesCache,
 		devicesMutex,
@@ -1729,25 +1732,40 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 						logger.debug('[handleMessage] Attempting retry request for failed decryption')
 
 						// WAWeb only retry-receipts here; server emits PreKeyLow if prekeys run low.
-						await retryMutex.mutex(async () => {
-							try {
-								if (!ws.isOpen) {
-									logger.debug({ node }, 'Connection closed, skipping retry')
-									return
-								}
-
-								const encNode = getBinaryNodeChild(node, 'enc')
-								await sendRetryRequest(node, !encNode)
-								if (retryRequestDelayMs) {
-									await delay(retryRequestDelayMs)
-								}
-							} catch (err) {
-								logger.error({ err }, 'Failed to send retry')
-							}
-
-							acked = true
+						// The retry round trip (prekeys + network + delay) runs OUTSIDE the message queue. Waiting for it
+						// here made every later message sit behind one broken session, so a backlog of undecryptable
+						// messages (a session moved to a new host, a bad DM session) froze the whole bot.
+						acked = true
+						if (pendingRetries >= MAX_PENDING_RETRIES) {
+							// a huge backlog of undecryptable messages: do not queue thousands of retry round trips
 							await sendMessageAck(node, NACK_REASONS.UnhandledError)
-						})
+							return
+						}
+
+						pendingRetries++
+						void retryMutex
+							.mutex(async () => {
+								try {
+									if (!ws.isOpen) {
+										logger.debug({ node }, 'Connection closed, skipping retry')
+										return
+									}
+
+									const encNode = getBinaryNodeChild(node, 'enc')
+									await sendRetryRequest(node, !encNode)
+									if (retryRequestDelayMs) {
+										await delay(retryRequestDelayMs)
+									}
+								} catch (err) {
+									logger.error({ err }, 'Failed to send retry')
+								}
+
+								await sendMessageAck(node, NACK_REASONS.UnhandledError)
+							})
+							.catch(err => logger.error({ err }, 'failed to finish retry for undecryptable message'))
+							.finally(() => {
+								pendingRetries--
+							})
 					}
 				} else {
 					if (messageRetryManager && msg.key.id) {
