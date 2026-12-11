@@ -79,6 +79,7 @@ export const DEFAULT_CONNECTION_CONFIG: SocketConfig = {
 		return syncType !== proto.HistorySync.HistorySyncType.FULL
 	},
 	shouldIgnoreJid: () => false,
+	offlineMaxAgeMs: 0,
 	linkPreviewImageThumbnailWidth: 192,
 	transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
 	generateHighQualityLinkPreview: false,

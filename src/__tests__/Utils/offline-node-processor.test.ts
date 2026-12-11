@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals'
-import { makeOfflineNodeProcessor, type MessageType } from '../../Utils/offline-node-processor'
+import { makeOfflineNodeProcessor, type MessageType, shouldSkipOfflineNode } from '../../Utils/offline-node-processor'
 import { type BinaryNode } from '../../WABinary'
 
 function makeNode(id: string, tag = 'message'): BinaryNode {
@@ -314,5 +314,27 @@ describe('makeOfflineNodeProcessor', () => {
 			expect(processed).toEqual(['msg-1', 'msg-3'])
 			expect(mockOnUnexpectedError).toHaveBeenCalledTimes(2)
 		})
+	})
+})
+
+describe('shouldSkipOfflineNode', () => {
+	const now = 1_000_000_000_000
+	const node = (t: string, offline?: string): BinaryNode => ({
+		tag: 'message',
+		attrs: { id: 'A', from: 'g@g.us', t, ...(offline ? { offline } : {}) }
+	})
+
+	it('skips old offline messages only', () => {
+		const old = String(now / 1000 - 3600)
+		const fresh = String(now / 1000 - 30)
+		expect(shouldSkipOfflineNode(node(old, '1'), 600_000, now)).toBe(true)
+		expect(shouldSkipOfflineNode(node(fresh, '1'), 600_000, now)).toBe(false)
+	})
+
+	it('never skips live messages, or when the option is off, or when the time is unknown', () => {
+		const old = String(now / 1000 - 3600)
+		expect(shouldSkipOfflineNode(node(old), 600_000, now)).toBe(false)
+		expect(shouldSkipOfflineNode(node(old, '1'), 0, now)).toBe(false)
+		expect(shouldSkipOfflineNode(node('', '1'), 600_000, now)).toBe(false)
 	})
 })

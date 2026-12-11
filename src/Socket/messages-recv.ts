@@ -54,7 +54,7 @@ import {
 	xmppSignedPreKey
 } from '../Utils'
 import { makeMutex } from '../Utils/make-mutex'
-import { makeOfflineNodeProcessor, type MessageType } from '../Utils/offline-node-processor'
+import { makeOfflineNodeProcessor, type MessageType, shouldSkipOfflineNode } from '../Utils/offline-node-processor'
 import { buildAckStanza } from '../Utils/stanza-ack'
 import {
 	buildMergedTcTokenIndexWrite,
@@ -114,6 +114,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		maxMsgRetryCount,
 		getMessage,
 		shouldIgnoreJid,
+		offlineMaxAgeMs,
 		enableAutoSessionRecreation,
 		viewOnceResend
 	} = config
@@ -2005,6 +2006,12 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		}
 
 		const isOffline = !!node.attrs.offline
+
+		// long outage: do not decrypt a backlog nobody will read, just acknowledge it
+		if (type === 'message' && shouldSkipOfflineNode(node, offlineMaxAgeMs)) {
+			await sendMessageAck(node)
+			return
+		}
 
 		if (isOffline) {
 			offlineNodeProcessor.enqueue(type, node)
