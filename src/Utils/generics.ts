@@ -33,7 +33,7 @@ export const BufferJSON = {
 
 		if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
 			const keys = Object.keys(value)
-			if (keys.length > 0 && keys.every(k => !isNaN(parseInt(k, 10))) {
+			if (keys.length > 0 && keys.every(k => !isNaN(parseInt(k, 10)))) {
 				const values = Object.values(value)
 				if (values.every(v => typeof v === 'number')) {
 					return Buffer.from(values)
