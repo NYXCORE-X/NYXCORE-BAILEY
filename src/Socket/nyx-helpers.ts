@@ -5,6 +5,7 @@
  *   status       postTextStatus, postMediaStatus, postStatusWithMentions, viewStatus, reactToStatus
  *   groupStatus  postGroupTextStatus, postGroupMediaStatus, deleteGroupStatus, groupStatusInfo
  *   stickerPack  sendStickerPack
+ *   soundSticker sendSoundSticker, downloadSoundStickerAudio, getSoundSticker, isSoundSticker
  *   polls        pollResults, votePoll
  *   payments     requestPayment
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
@@ -31,6 +32,7 @@ import { makePayments } from './nyx/payments'
 import { makePolls } from './nyx/polls'
 import { makePresence } from './nyx/presence'
 import { type AnySock, formatPairingCode, normalizePhone, parseChannelInvite } from './nyx/shared'
+import { makeSoundSticker } from './nyx/soundSticker'
 import { makeStatus } from './nyx/status'
 import { makeStickerPack } from './nyx/stickerPack'
 
@@ -47,6 +49,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeStatus(sock),
 	...makeGroupStatus(sock),
 	...makeStickerPack(sock),
+	...makeSoundSticker(sock),
 	...makePolls(sock),
 	...makePayments(sock),
 	...makeCards(sock),

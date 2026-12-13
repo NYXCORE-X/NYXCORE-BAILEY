@@ -1,3 +1,9 @@
+# 1.11.0 (NYXCORE)
+
+- feat: stickers with sound. WhatsApp sends them as `audioStickerMessage`, a wrapper around a sticker that carries an audio clip. They are now unwrapped like the other wrappers, so they show up as normal stickers (with the sound at `stickerMessage.audioMessage`) instead of an unknown message with no media. Mirrors upstream Baileys 7.2.1.
+- feat: protocol definitions know the sound sticker fields (`Message.audioStickerMessage`, `StickerMessage.audioMessage`).
+- feat: helpers `sendSoundSticker(jid, { sticker, audio })`, `downloadSoundStickerAudio(message)`, `getSoundSticker(message)` and `isSoundSticker(message)`. Sending is new and experimental: WhatsApp has not confirmed the format for linked devices.
+
 # 1.10.1 (NYXCORE)
 
 - fix: a message that fails to decrypt no longer holds up every message behind it. The retry request to WhatsApp (prekeys, network round trip and delay) now runs outside the shared message queue. Before, a pile of undecryptable messages (a session moved to a new host, a DM with a broken session) made the whole bot wait, so replies came late or not at all. At most 100 retry requests wait at once; beyond that the message is just acknowledged.
