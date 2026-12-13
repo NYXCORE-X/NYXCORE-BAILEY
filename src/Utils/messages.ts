@@ -1035,7 +1035,9 @@ export const normalizeMessageContent = (content: WAMessageContent | null | undef
 			message?.editedMessage ||
 			message?.associatedChildMessage ||
 			message?.groupStatusMessage ||
-			message?.groupStatusMessageV2
+			message?.groupStatusMessageV2 ||
+			// sound stickers: a stickerMessage carrying an audioMessage, wrapped so older clients skip it
+			message?.audioStickerMessage
 		)
 	}
 }
