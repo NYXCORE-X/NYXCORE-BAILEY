@@ -8,6 +8,7 @@ import { proto } from '../../../WAProto/index.js'
 import { generateMessageIDV2 } from '../../Utils/generics'
 import { generateWAMessageFromContent, normalizeMessageContent, prepareWAMessageMedia } from '../../Utils/messages'
 import { downloadContentFromMessage } from '../../Utils/messages-media'
+import { isAnimatedWebp } from '../../Utils/webp-animated'
 import type { AnySock } from './shared'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -21,7 +22,7 @@ export interface SoundStickerOptions {
 	audioMimetype?: string
 	/** length of the audio in seconds (read from the file when left out) */
 	seconds?: number
-	/** the webp is animated (default true) */
+	/** the webp is animated (default: detected from the file, true when it cannot be checked) */
 	isAnimated?: boolean
 	emojis?: string[]
 	quoted?: any
@@ -55,7 +56,7 @@ export const makeSoundSticker = (sock: AnySock) => {
 		const sticker = stickerMedia.stickerMessage
 		const audio = audioMedia.audioMessage
 		if (!sticker || !audio) throw new Error('Could not prepare the sticker or its sound.')
-		sticker.isAnimated = o.isAnimated !== false
+		sticker.isAnimated = o.isAnimated ?? (Buffer.isBuffer(o.sticker) ? isAnimatedWebp(o.sticker) : true)
 		sticker.audioMessage = audio
 		const full = generateWAMessageFromContent(
 			jid,

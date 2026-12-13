@@ -1,55 +1,25 @@
-# Draft: Port Official Baileys 7.2.x Features into Nyxcore
+# Porting official Baileys 7.2.x into Nyxcore
 
-> **Status:** Phase 1 in progress  
-> **Branch:** `feat/port-official-7.2-features`  
-> **Do not merge to master until reviewed and tested.**
+Status as of 1.11.0. Official 7.1.0+ moved its code into a monorepo (`packages/baileys/src`) and rewrote parts of
+the core (libsignal, auth state, retry and offline handling). About 7,000 lines differ from 7.0.2 in the core files,
+so it is ported piece by piece, only where a piece stands on its own.
 
-## Goal
+## Ported
 
-Bring the highest-value improvements from official `@whiskeysockets/baileys` **7.2.0 / 7.2.1** into Nyxcore while keeping all existing Nyxcore bot helpers intact.
+| Item | Where | Notes |
+|------|-------|-------|
+| Stream error mapping | `src/Utils/generics.ts` | A bare stream error is `connectionLost` (408), not `badSession` (500); `<conflict type="replaced">` is `connectionReplaced`; other conflicts and code 516 are `loggedOut`. Same as official 7.2.1. |
+| Animated WebP detection | `src/Utils/webp-animated.ts` | `isAnimatedWebp`, `isAnimatedWebpFile`. Used by `sendSoundSticker`. |
+| Stickers with sound | `src/Socket/nyx/soundSticker.ts`, `WAProto` | `audioStickerMessage` unwrapped, protocol fields added, send and download helpers. Sending is experimental. |
+| 7.0.1 / 7.0.2 security fixes | many | 1.8.0 |
 
-## Progress (2026-12-13)
+## Not ported (needs deeper work)
 
-### Done on this branch
+1. **Video metadata (`getVideoMetadata`)**: depends on official `audio-duration` (about 585 lines of MP4 box parsing). Needs the whole module.
+2. **Retry resends (no more 479) and `maxMsgRetryCount`**: lives in the retry manager inside `messages-recv`. Our fork already moved the retry request off the shared message queue (1.10.1).
+3. **Offline catch-up in batches**: our fork has `offlineMaxAgeMs` (1.10.0). Official's version changed the history and sync path.
+4. **Native group status flag**: we already have `src/Socket/nyx/groupStatus.ts`. Aligning needs the send and receive paths reviewed together.
+5. **Calls (`baileys-voip`)**: a separate package.
+6. **SQLite auth, new libsignal workspace**: the 2.0 job.
 
-| Item | File(s) | Notes |
-|------|---------|-------|
-| Stream error mapping | `src/Utils/generics.ts` | Bare stream errors → `connectionLost` (408), conflict/516 handled correctly |
-| Animated WebP detection | `src/Utils/webp-animated.ts` | `isAnimatedWebp` + `isAnimatedWebpFile` (WA Web compatible) |
-| Port plan | `docs/PORT_OFFICIAL_7.2.md` | This file |
-
-### Still pending — needs deeper integration
-
-These cannot be safely half-copied because official restructured large parts of the stack:
-
-1. **Full video metadata (`getVideoMetadata`)**  
-   Depends on official `audio-duration.js` (~585 lines of low-level MP4 box parsing).  
-   Copying only the top function will break. Needs the whole module or a dependency strategy.
-
-2. **Retry 479 / encrypt-once + maxMsgRetryCount**  
-   Lives deep inside `messages-recv` + retry manager. Official and this GitHub tree have diverged; blind patch risks breaking existing retry behaviour.
-
-3. **Offline catch-up (multiple batches)**  
-   Same — history/sync path in `messages-recv` has changed a lot in 7.2.x.
-
-4. **Group status native alignment**  
-   Nyxcore already has good helpers in `src/Socket/nyx/groupStatus.ts`.  
-   Official now has native `groupStatus: true` / statusKind. Full alignment needs send + recv path review together.
-
-5. **Calls (`baileys-voip`)**  
-   Separate package. Out of scope for this branch until core is stable.
-
-## Honest constraint
-
-The **published** npm package (`@nyxcore/nyxcorebailey@1.10.1`) is **ahead** of this GitHub repository.  
-Large ports of official 7.2.x should ideally start from the latest published source, or the published tree should be synced into GitHub first. Otherwise we keep fighting version skew.
-
-## Recommended next steps for Claude / owner
-
-1. Sync latest 1.10.1 published source into this repo (or open the real source of truth).  
-2. Then finish Phase 1 items that need deep `messages-recv` / media module work.  
-3. Keep Nyxcore-specific APIs (`secretStore`, games, gifted buttons, diagnose) untouched.
-
----
-
-*Updated by Grok — 2026-12-13*
+Keep the Nyxcore-only APIs untouched: `secretStore`, games helpers, button helpers, `diagnose`.
