@@ -1,5 +1,7 @@
 # 1.11.0 (NYXCORE)
 
+- fix: stream errors are mapped the way official 7.2.1 does it. A bare `<stream:error>` is now `connectionLost` (408) instead of `badSession` (500), so apps no longer treat a temporary drop as a broken session. `<conflict type="replaced">` is `connectionReplaced`; other conflicts and code 516 are `loggedOut`.
+- feat: `isAnimatedWebp` / `isAnimatedWebpFile` (same check as WhatsApp Web), used to flag animated sound stickers.
 - feat: stickers with sound. WhatsApp sends them as `audioStickerMessage`, a wrapper around a sticker that carries an audio clip. They are now unwrapped like the other wrappers, so they show up as normal stickers (with the sound at `stickerMessage.audioMessage`) instead of an unknown message with no media. Mirrors upstream Baileys 7.2.1.
 - feat: protocol definitions know the sound sticker fields (`Message.audioStickerMessage`, `StickerMessage.audioMessage`).
 - feat: helpers `sendSoundSticker(jid, { sticker, audio })`, `downloadSoundStickerAudio(message)`, `getSoundSticker(message)` and `isSoundSticker(message)`. Sending is new and experimental: WhatsApp has not confirmed the format for linked devices.
