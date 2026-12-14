@@ -368,6 +368,91 @@ describe('getWAUploadToServer', () => {
 	})
 })
 
+describe('getWAUploadToServer failures', () => {
+	let tempFilePath: string
+	let originalFetch: typeof globalThis.fetch
+	let originalBunDescriptor: PropertyDescriptor | undefined
+
+	const mediaConn: MediaConnInfo = {
+		auth: 'auth-token',
+		ttl: 60,
+		hosts: [{ hostname: 'upload.example.com', maxContentLengthBytes: 1024 }],
+		fetchDate: new Date()
+	}
+	const makeUpload = (refresh: (force: boolean) => Promise<MediaConnInfo>) =>
+		getWAUploadToServer(
+			{
+				customUploadHosts: [],
+				fetchAgent: new Agent(),
+				logger: createLogger(),
+				options: {}
+			} as Partial<SocketConfig> as SocketConfig,
+			refresh
+		)
+
+	beforeAll(async () => {
+		tempFilePath = await createTempFile('fetch upload content')
+	})
+
+	beforeEach(() => {
+		originalFetch = globalThis.fetch
+		originalBunDescriptor = Object.getOwnPropertyDescriptor(process.versions, 'bun')
+		Object.defineProperty(process.versions, 'bun', { value: 'test-runtime', configurable: true })
+	})
+
+	afterEach(() => {
+		globalThis.fetch = originalFetch
+		if (originalBunDescriptor) {
+			Object.defineProperty(process.versions, 'bun', originalBunDescriptor)
+		} else {
+			delete (process.versions as { bun?: string }).bun
+		}
+	})
+
+	afterAll(async () => {
+		await cleanupTempFile(tempFilePath)
+	})
+
+	it('names the host and the reason when every upload fails, after a second pass with a fresh token', async () => {
+		let calls = 0
+		const refreshes: boolean[] = []
+		globalThis.fetch = (async () => {
+			calls++
+			throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })
+		}) as typeof fetch
+
+		const upload = makeUpload(async force => {
+			refreshes.push(force)
+			return mediaConn
+		})
+
+		await expect(upload(tempFilePath, { fileEncSha256B64: 'abc123', mediaType: 'image' })).rejects.toThrow(
+			/Media upload failed on all hosts \(upload\.example\.com: .*ECONNRESET/
+		)
+		expect(calls).toBe(2)
+		expect(refreshes).toEqual([false, true])
+	})
+
+	it('succeeds on the second pass when the first one fails', async () => {
+		let calls = 0
+		globalThis.fetch = (async () => {
+			calls++
+			if (calls === 1) throw new Error('connect timeout')
+			return new Response(JSON.stringify({ url: 'https://example.com/media', direct_path: '/media' }), {
+				headers: { 'Content-Type': 'application/json' }
+			})
+		}) as typeof fetch
+
+		const upload = makeUpload(async () => mediaConn)
+
+		await expect(upload(tempFilePath, { fileEncSha256B64: 'abc123', mediaType: 'image' })).resolves.toMatchObject({
+			mediaUrl: 'https://example.com/media',
+			directPath: '/media'
+		})
+		expect(calls).toBe(2)
+	})
+})
+
 describe('encryptedStream', () => {
 	const cleanupFiles = async (files: (string | undefined)[]) => {
 		for (const file of files) {

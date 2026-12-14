@@ -26,7 +26,7 @@ import type {
 } from '../Types'
 import { type BinaryNode, getBinaryNodeChild, getBinaryNodeChildBuffer, jidNormalizedUser } from '../WABinary'
 import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto'
-import { generateMessageIDV2 } from './generics'
+import { delay, generateMessageIDV2 } from './generics'
 import type { ILogger } from './logger'
 
 const getTmpFilesDirectory = () => tmpdir()
@@ -961,6 +961,13 @@ const uploadMedia = async (params: UploadParams, logger?: ILogger): Promise<Medi
 	}
 }
 
+/** Short, readable reason for one failed upload attempt (shown in the final error so the cause is not lost) */
+const describeUploadError = (error: any) => {
+	const code = error?.code || error?.cause?.code
+	const message = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 100)
+	return code && !message.includes(code) ? `${code} ${message}` : message
+}
+
 export const getWAUploadToServer = (
 	{ customUploadHosts, fetchAgent, logger, options }: SocketConfig,
 	refreshMediaConn: (force: boolean) => Promise<MediaConnInfo>
@@ -970,7 +977,7 @@ export const getWAUploadToServer = (
 		let uploadInfo = await refreshMediaConn(false)
 
 		let urls: { mediaUrl: string; directPath: string; meta_hmac?: string; ts?: number; fbid?: number } | undefined
-		const hosts = [...customUploadHosts, ...uploadInfo.hosts]
+		const failures: string[] = []
 
 		fileEncSha256B64 = encodeBase64EncodedStringForUpload(fileEncSha256B64)
 
@@ -987,49 +994,68 @@ export const getWAUploadToServer = (
 			Origin: DEFAULT_ORIGIN
 		}
 
-		for (const { hostname } of hosts) {
-			logger.debug(`uploading to "${hostname}"`)
-
-			const auth = encodeURIComponent(uploadInfo.auth)
-			const url = `https://${hostname}${MEDIA_PATH_MAP[mediaType]}/${fileEncSha256B64}?auth=${auth}&token=${fileEncSha256B64}`
-
-			let result: MediaUploadResult | undefined
-			try {
-				result = await uploadMedia(
-					{
-						url,
-						filePath,
-						headers,
-						timeoutMs,
-						agent: fetchAgent
-					},
-					logger
-				)
-
-				if (result?.url || result?.direct_path) {
-					urls = {
-						mediaUrl: result.url!,
-						directPath: result.direct_path!,
-						meta_hmac: result.meta_hmac,
-						fbid: result.fbid,
-						ts: result.ts
-					}
-					break
-				} else {
+		// A second pass with a fresh upload token and a short pause. Right after a (re)connect the first try can fail for a
+		// moment (stale token, link not settled yet); without it the caller only sees "failed on all hosts".
+		for (let pass = 0; pass < 2 && !urls; pass++) {
+			if (pass > 0) {
+				await delay(1500)
+				try {
 					uploadInfo = await refreshMediaConn(true)
-					throw new Error(`upload failed, reason: ${JSON.stringify(result)}`)
+				} catch (error: any) {
+					failures.push(`refresh: ${describeUploadError(error)}`)
 				}
-			} catch (error: any) {
-				const isLast = hostname === hosts[uploadInfo.hosts.length - 1]?.hostname
-				logger.warn(
-					{ trace: error?.stack, uploadResult: result },
-					`Error in uploading to ${hostname} ${isLast ? '' : ', retrying...'}`
-				)
+			}
+
+			const hosts = [...customUploadHosts, ...uploadInfo.hosts]
+			for (const { hostname } of hosts) {
+				logger.debug(`uploading to "${hostname}"`)
+
+				const auth = encodeURIComponent(uploadInfo.auth)
+				const url = `https://${hostname}${MEDIA_PATH_MAP[mediaType]}/${fileEncSha256B64}?auth=${auth}&token=${fileEncSha256B64}`
+
+				let result: MediaUploadResult | undefined
+				try {
+					result = await uploadMedia(
+						{
+							url,
+							filePath,
+							headers,
+							timeoutMs,
+							agent: fetchAgent
+						},
+						logger
+					)
+
+					if (result?.url || result?.direct_path) {
+						urls = {
+							mediaUrl: result.url!,
+							directPath: result.direct_path!,
+							meta_hmac: result.meta_hmac,
+							fbid: result.fbid,
+							ts: result.ts
+						}
+						break
+					} else {
+						uploadInfo = await refreshMediaConn(true)
+						throw new Error(`upload failed, reason: ${JSON.stringify(result)}`)
+					}
+				} catch (error: any) {
+					const isLast = hostname === hosts[uploadInfo.hosts.length - 1]?.hostname
+					failures.push(`${hostname}: ${describeUploadError(error)}`)
+					logger.warn(
+						{ trace: error?.stack, uploadResult: result },
+						`Error in uploading to ${hostname} ${isLast ? '' : ', retrying...'}`
+					)
+				}
 			}
 		}
 
 		if (!urls) {
-			throw new Boom('Media upload failed on all hosts', { statusCode: 500 })
+			const detail = failures.slice(-4).join('; ')
+			throw new Boom(`Media upload failed on all hosts${detail ? ` (${detail})` : ''}`, {
+				statusCode: 500,
+				data: { failures }
+			})
 		}
 
 		return urls
