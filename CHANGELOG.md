@@ -1,3 +1,8 @@
+# 1.11.1 (NYXCORE)
+
+- fix: "Media upload failed on all hosts" now says why. The error lists each host and its reason (for example `ECONNRESET`, a timeout, or a rejected token) and carries them in `error.data.failures`. The message still starts with the same words, so code that matches it keeps working.
+- fix: a media upload now gets a second pass before it gives up. After a pause it asks WhatsApp for a fresh upload token and tries the hosts again. Right after a (re)connect the first try could fail for a moment, which made the first pictures, videos and files fail for a few minutes after every restart.
+
 # 1.11.0 (NYXCORE)
 
 - fix: stream errors are mapped the way official 7.2.1 does it. A bare `<stream:error>` is now `connectionLost` (408) instead of `badSession` (500), so apps no longer treat a temporary drop as a broken session. `<conflict type="replaced">` is `connectionReplaced`; other conflicts and code 516 are `loggedOut`.
