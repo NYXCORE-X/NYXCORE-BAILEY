@@ -964,7 +964,9 @@ const uploadMedia = async (params: UploadParams, logger?: ILogger): Promise<Medi
 /** Short, readable reason for one failed upload attempt (shown in the final error so the cause is not lost) */
 const describeUploadError = (error: any) => {
 	const code = error?.code || error?.cause?.code
-	const message = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 100)
+	const message = String(error?.message || error)
+		.replace(/\s+/g, ' ')
+		.slice(0, 100)
 	return code && !message.includes(code) ? `${code} ${message}` : message
 }
 
