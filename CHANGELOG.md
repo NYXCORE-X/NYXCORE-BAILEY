@@ -1,3 +1,9 @@
+# 1.12.0 (NYXCORE)
+
+- feat: chat themes. `setChatTheme(jid, { wallpaper, colorSchemeId })` and `clearChatTheme(jid)` change the colour or wallpaper of a chat. WhatsApp shares a chat's theme with the other person, so it is sent as a protocol message (`ProtocolMessage.chatThemeSetting`) the way the official client does it. Wallpapers: `{ type: 'solid', light: '#1f6feb', dark?, doodle? }`, `{ type: 'default' }`, `{ type: 'stock', id }` (WhatsApp's own) and `{ type: 'animated', id }`.
+- feat: protocol definitions know `Message.ChatThemeSetting` and its wallpaper messages. The encoded bytes were checked against the official 7.2.1 definitions and are identical.
+- Sending a theme is new and experimental: it follows the official protocol, but it has not been confirmed on every account.
+
 # 1.11.1 (NYXCORE)
 
 - fix: "Media upload failed on all hosts" now says why. The error lists each host and its reason (for example `ECONNRESET`, a timeout, or a rejected token) and carries them in `error.data.failures`. The message still starts with the same words, so code that matches it keeps working.

@@ -23,6 +23,7 @@ import { canRenderHtmlPreview, renderHtmlPreview } from '../Utils/html-preview'
 import { makeCards } from './nyx/cards'
 import { makeChannels } from './nyx/channels'
 import { makeChatTools } from './nyx/chats'
+import { makeChatTheme } from './nyx/chatTheme'
 import { makeGroupStatus } from './nyx/groupStatus'
 import { makeHealth } from './nyx/health'
 import { makeHtml } from './nyx/html'
@@ -50,6 +51,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeGroupStatus(sock),
 	...makeStickerPack(sock),
 	...makeSoundSticker(sock),
+	...makeChatTheme(sock),
 	...makePolls(sock),
 	...makePayments(sock),
 	...makeCards(sock),
