@@ -29,6 +29,21 @@ describe('chat theme', () => {
 		expect(() => buildChatThemeSetting({})).toThrow(/wallpaper/)
 	})
 
+	it('a picture theme carries the uploaded key and path', () => {
+		const up = {
+			directPath: '/v/x',
+			mediaKey: Buffer.from([1]),
+			fileEncSha256: Buffer.from([2]),
+			fileSha256: Buffer.from([3])
+		}
+		const s = buildChatThemeSetting({ wallpaper: { type: 'image', image: Buffer.from([0]), dim: 0.3 } }, 1, up)
+		expect(s.customImage.directPath).toBe('/v/x')
+		expect(s.customImage.dimLevel).toBe(0.3)
+		expect(() => buildChatThemeSetting({ wallpaper: { type: 'image', image: Buffer.from([0]) } }, 1)).toThrow(
+			/uploaded/
+		)
+	})
+
 	it('the theme survives an encode / decode inside a ProtocolMessage', () => {
 		const setting = buildChatThemeSetting(
 			{ colorSchemeId: 'c1', wallpaper: { type: 'solid', light: '#112233', doodle: true, doodleLight: '#aabbcc' } },

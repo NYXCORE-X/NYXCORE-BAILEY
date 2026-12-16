@@ -4,7 +4,7 @@
  */
 import { proto } from '../../../WAProto/index.js'
 import { generateMessageIDV2 } from '../../Utils/generics'
-import { generateWAMessageFromContent } from '../../Utils/messages'
+import { generateWAMessageFromContent, prepareWAMessageMedia } from '../../Utils/messages'
 import type { AnySock } from './shared'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -17,6 +17,8 @@ export type ChatWallpaper =
 	| { type: 'stock'; id: string; dim?: number }
 	/** one of WhatsApp's animated wallpapers, by its id */
 	| { type: 'animated'; id: string; dim?: number }
+	/** your own picture (a Buffer or { url }); it is uploaded first. Portrait 9:16 works best. dim 0-1 darkens it. */
+	| { type: 'image'; image: Buffer | { url: string }; dim?: number }
 
 export interface ChatThemeOptions {
 	/** remove the theme and go back to the default */
@@ -36,7 +38,7 @@ export const hexToArgb = (c: string | number): number => {
 }
 
 /** Builds the ChatThemeSetting object (exported so it can be tested without a socket). */
-export const buildChatThemeSetting = (opts: ChatThemeOptions, now = Date.now()) => {
+export const buildChatThemeSetting = (opts: ChatThemeOptions, now = Date.now(), uploaded?: any) => {
 	const out: any = { settingTimestampMs: now }
 	if (opts.clear) {
 		out.clearTheme = true
@@ -58,6 +60,10 @@ export const buildChatThemeSetting = (opts: ChatThemeOptions, now = Date.now()) 
 			}
 		} else if (w.type === 'stock') out.stockImage = { stockImageId: w.id, dimLevel: w.dim ?? 0 }
 		else if (w.type === 'animated') out.animatedWallpaper = { animatedWallpaperId: w.id, dimLevel: w.dim ?? 0 }
+		else if (w.type === 'image') {
+			if (!uploaded) throw new Error('the picture has to be uploaded first')
+			out.customImage = { ...uploaded, dimLevel: w.dim ?? 0 }
+		}
 	} else if (!opts.colorSchemeId) {
 		throw new Error('Give a wallpaper, a colorSchemeId, or clear: true')
 	}
@@ -68,7 +74,25 @@ export const buildChatThemeSetting = (opts: ChatThemeOptions, now = Date.now()) 
 export const makeChatTheme = (sock: AnySock) => {
 	/** Set (or clear) the theme of a chat. Experimental: built from the official protocol, not yet confirmed on every account. */
 	const setChatTheme = async (jid: string, opts: ChatThemeOptions) => {
-		const setting = buildChatThemeSetting(opts)
+		let uploaded: any
+		if (opts.wallpaper?.type === 'image') {
+			// the picture is stored on WhatsApp's media servers like an image message, the theme only carries its key and path
+			const media = await prepareWAMessageMedia(
+				{ image: opts.wallpaper.image } as any,
+				{
+					upload: sock.waUploadToServer
+				} as any
+			)
+			const im: any = media.imageMessage
+			uploaded = {
+				directPath: im.directPath,
+				mediaKey: im.mediaKey,
+				fileEncSha256: im.fileEncSha256,
+				fileSha256: im.fileSha256
+			}
+		}
+
+		const setting = buildChatThemeSetting(opts, Date.now(), uploaded)
 		const me = sock.authState?.creds?.me?.id
 		const content = { protocolMessage: { chatThemeSetting: setting } }
 		const msg = generateWAMessageFromContent(
