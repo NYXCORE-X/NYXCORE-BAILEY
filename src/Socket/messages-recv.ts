@@ -1644,11 +1644,16 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 						return sendMessageAck(node, NACK_REASONS.ParsingError)
 					}
 
-					if (msg.messageStubParameters?.[0] === NO_MESSAGE_FOUND_ERROR_TEXT) {
+					const unavailableType = getBinaryNodeChild(node, 'unavailable')?.attrs?.type
+					if (msg.messageStubParameters?.[0] === NO_MESSAGE_FOUND_ERROR_TEXT && unavailableType === 'sender_drop') {
+						// "Restricted chat" keeps the message off linked devices, and the phone never answers a resend for it.
+						// WA Web shows a placeholder without asking (ACP_UNAVAILABLE_FANOUT), so emit the stub with the reason.
+						msg.messageStubParameters = [NO_MESSAGE_FOUND_ERROR_TEXT, unavailableType]
+						acked = true
+						await sendMessageAck(node)
+					} else if (msg.messageStubParameters?.[0] === NO_MESSAGE_FOUND_ERROR_TEXT) {
 						// Message arrived without encryption (e.g. CTWA ads messages).
 						// Check if this is eligible for placeholder resend (matching WA Web filters).
-						const unavailableNode = getBinaryNodeChild(node, 'unavailable')
-						const unavailableType = unavailableNode?.attrs?.type
 						if (unavailableType === 'view_once_unavailable_fanout') {
 							// WhatsApp deliberately withholds view-once content from linked devices. Tell the app that
 							// one arrived (the content itself is not available here)
