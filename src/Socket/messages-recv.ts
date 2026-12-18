@@ -53,7 +53,7 @@ import {
 	xmppPreKey,
 	xmppSignedPreKey
 } from '../Utils'
-import { makeMutex } from '../Utils/make-mutex'
+import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex'
 import { makeOfflineNodeProcessor, type MessageType, shouldSkipOfflineNode } from '../Utils/offline-node-processor'
 import { buildAckStanza } from '../Utils/stanza-ack'
 import {
@@ -154,6 +154,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	/** this mutex ensures that each retryRequest will wait for the previous one to finish */
 	const retryMutex = makeMutex()
 
+	const retryLocks = makeKeyedMutex()
 	const msgRetryCache =
 		config.msgRetryCounterCache ||
 		new NodeCache<number>({
@@ -587,36 +588,36 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		const { key: msgKey } = fullMessage
 		const msgId = msgKey.id!
 
-		if (messageRetryManager) {
-			// Check if we've exceeded max retries using the new system
-			if (messageRetryManager.hasExceededMaxRetries(msgId)) {
-				logger.debug({ msgId }, 'reached retry limit with new retry manager, clearing')
-				messageRetryManager.markRetryFailed(msgId)
-				return
+		// Fall back to remoteJid, then to the stanza-level `from`: `String(undefined)` would collapse every
+		// participant-less stanza into one 'undefined' bucket and break the per-(msgId, participant) counter.
+		const retryParticipant = msgKey?.participant ?? msgKey?.remoteJid ?? node.attrs.from!
+		const key = `${msgId}:${retryParticipant}`
+
+		// Check and increment in one step under a per-message lock, so parallel retries of the same message
+		// cannot both pass the limit. An exhausted counter is kept until it expires: clearing it would let the
+		// next delivery of the same message start a new round of retries.
+		const attempt = await retryLocks.mutex(key, async () => {
+			if (messageRetryManager) {
+				// the durable count outlives the in-memory one, e.g. across a reconnect with the same cache
+				messageRetryManager.restoreRetryCount(msgId, (await msgRetryCache.get<number>(key)) ?? 0)
+				const result = messageRetryManager.tryIncrement(msgId)
+				if (result.proceed) await msgRetryCache.set(key, result.count)
+				return result
 			}
 
-			// Increment retry count using new system
-			const retryCount = messageRetryManager.incrementRetryCount(msgId)
-
-			// Use the new retry count for the rest of the logic
-			const key = `${msgId}:${msgKey?.participant}`
-			await msgRetryCache.set(key, retryCount)
-		} else {
-			// Fallback to old system
-			const key = `${msgId}:${msgKey?.participant}`
-			let retryCount = (await msgRetryCache.get<number>(key)) || 0
-			if (retryCount >= maxMsgRetryCount) {
-				logger.debug({ retryCount, msgId }, 'reached retry limit, clearing')
-				await msgRetryCache.del(key)
-				return
-			}
-
-			retryCount += 1
-			await msgRetryCache.set(key, retryCount)
+			const current = (await msgRetryCache.get<number>(key)) || 0
+			if (current >= maxMsgRetryCount) return { proceed: false, count: current }
+			await msgRetryCache.set(key, current + 1)
+			return { proceed: true, count: current + 1 }
+		})
+		if (!attempt.proceed) {
+			logger.debug({ msgId, count: attempt.count }, 'reached retry limit')
+			messageRetryManager?.markRetryFailed(msgId)
+			return
 		}
 
-		const key = `${msgId}:${msgKey?.participant}`
-		const retryCount = (await msgRetryCache.get<number>(key)) || 1
+		// the count of this request, read once: a second retry running at the same time must not change it
+		const retryCount = attempt.count
 
 		const { account, signedPreKey, signedIdentityKey: identityKey } = authState.creds
 		const fromJid = node.attrs.from!

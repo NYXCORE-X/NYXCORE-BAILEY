@@ -228,6 +228,29 @@ export class MessageRetryManager {
 		return this.retryCounters.get(messageId) || 0
 	}
 
+	/** Restore a persisted retry count, without lowering the in-memory one */
+	restoreRetryCount(messageId: string, retryCount: number): void {
+		if (retryCount > this.getRetryCount(messageId)) {
+			this.retryCounters.set(messageId, retryCount)
+		}
+	}
+
+	/**
+	 * Atomic check-and-increment: reads the counter and bumps it in one synchronous step, so two parallel
+	 * retries of the same message cannot both pass the limit check.
+	 */
+	tryIncrement(messageId: string): { proceed: boolean; count: number } {
+		const current = this.getRetryCount(messageId)
+		if (current >= this.maxMsgRetryCount) {
+			return { proceed: false, count: current }
+		}
+
+		const next = current + 1
+		this.retryCounters.set(messageId, next)
+		this.statistics.totalRetries++
+		return { proceed: true, count: next }
+	}
+
 	/**
 	 * Check if message has exceeded maximum retry attempts
 	 */
@@ -247,11 +270,11 @@ export class MessageRetryManager {
 	}
 
 	/**
-	 * Mark retry as failed
+	 * Mark retry as failed. The counter is kept, see below.
 	 */
 	markRetryFailed(messageId: string): void {
 		this.statistics.failedRetries++
-		this.retryCounters.delete(messageId)
+		// the counter stays until it expires, so another delivery of the same message does not start over
 		this.cancelPendingPhoneRequest(messageId)
 		this.removeRecentMessage(messageId)
 	}
