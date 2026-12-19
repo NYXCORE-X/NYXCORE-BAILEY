@@ -51,6 +51,12 @@ export interface PollGameResult {
 }
 
 const MEDALS = ['🥇', '🥈', '🥉']
+/** a pending timer must not keep the process alive */
+const unrefTimer = <T>(timer: T): T => {
+	;(timer as any)?.unref?.()
+	return timer
+}
+
 const tag = (jid: string) => `@${String(jid).split('@')[0]!.split(':')[0]}`
 
 /** Points for a right answer: 1000 at once, falling to 100 when the time is nearly up. */
@@ -77,7 +83,7 @@ export const makeFun = (sock: AnySock) => {
 			for (let i = 0; i < rounds && !stopped; i++) {
 				await new Promise<void>(resolve => {
 					wake = resolve
-					const t = setTimeout(resolve, intervalMs)(t as any).unref?.()
+					unrefTimer(setTimeout(resolve, intervalMs))
 				})
 				if (stopped) break
 				try {
@@ -121,10 +127,12 @@ export const makeFun = (sock: AnySock) => {
 			await sock.sendMessage(jid, { delete: message.key })
 		}
 
-		timer = setTimeout(() => {
-			timer = undefined
-			sock.sendMessage(jid, { delete: message.key }).catch(() => undefined)
-		}, s * 1000)(timer as any).unref?.()
+		timer = unrefTimer(
+			setTimeout(() => {
+				timer = undefined
+				sock.sendMessage(jid, { delete: message.key }).catch(() => undefined)
+			}, s * 1000)
+		)
 		const cancel = () => {
 			if (timer) clearTimeout(timer)
 			timer = undefined

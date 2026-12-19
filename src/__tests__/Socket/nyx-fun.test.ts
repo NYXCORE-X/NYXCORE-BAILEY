@@ -19,8 +19,12 @@ const makeSock = () => {
 	return sock
 }
 
-beforeEach(() => jest.useFakeTimers())
-afterEach(() => jest.useRealTimers())
+beforeEach(() => {
+	jest.useFakeTimers()
+})
+afterEach(() => {
+	jest.useRealTimers()
+})
 
 describe('pollPoints', () => {
 	it('gives 1000 at once and 100 when the time is up', () => {
