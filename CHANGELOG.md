@@ -1,3 +1,8 @@
+# 1.15.1 (NYXCORE)
+
+- fix: every slide card now carries `messageVersion: 1` on its native flow, like WhatsApp Web expects.
+- docs: `sendSlides` says plainly who can see the carousel. WhatsApp renders it on WhatsApp Web / Desktop and may on Android, but it is reported to show only the text on iPhone. Use `mode: 'album'` for iPhone viewers.
+
 # 1.15.0 (NYXCORE)
 
 - feat: `sendLiveTicker(jid, () => text, { intervalMs, rounds, finalText })`. One message that edits itself with fresh text (prices, scores, a countdown). Updates are at least 2 s apart, repeats are skipped and it stops after 3 failed updates. Returns `{ message, stop, done }`.

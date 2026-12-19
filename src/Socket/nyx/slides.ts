@@ -3,6 +3,8 @@
  *
  * mode 'carousel' (default): ONE interactive message whose cards scroll sideways. Each card has a picture,
  *   a text and optional buttons. Needs the <biz> routing node, which the message sender adds for carousels.
+ *   WhatsApp decides who can SEE it: it renders on WhatsApp Web / Desktop, may render on Android, and is
+ *   reported to show only the text on iPhone. Use mode 'album' when the viewer is on iPhone.
  * mode 'album': the normal grouped album bubble (always works on every account).
  */
 import { generateMessageIDV2 } from '../../Utils/generics'
@@ -103,7 +105,7 @@ export const makeSlides = (sock: AnySock) => {
 				header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
 				body: { text: cardText(s) || ' ' },
 				...(footer ? { footer } : {}),
-				nativeFlowMessage: { buttons: (s.buttons || []).map(slideButton), messageParamsJson: '' }
+				nativeFlowMessage: { buttons: (s.buttons || []).map(slideButton), messageParamsJson: '', messageVersion: 1 }
 			})
 		}
 
