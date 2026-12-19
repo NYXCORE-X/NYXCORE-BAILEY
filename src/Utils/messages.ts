@@ -39,6 +39,7 @@ import {
 	getAudioDuration,
 	getAudioWaveform,
 	getRawMediaUploadData,
+	getVideoMetadata,
 	getStream,
 	type MediaDownloadOptions,
 	toBuffer
@@ -230,7 +231,14 @@ export const prepareWAMessageMedia = async (
 	const requiresWaveformProcessing =
 		mediaType === 'audio' && uploadData.ptt === true && typeof uploadData.waveform === 'undefined'
 	const requiresAudioBackground = options.backgroundColor && mediaType === 'audio' && uploadData.ptt === true
-	const requiresOriginalForSomeProcessing = requiresDurationComputation || requiresThumbnailComputation
+	// without these the recipient sees no duration & a guessed bubble shape until the video downloads
+	const requiresVideoMetadata =
+		mediaType === 'video' &&
+		(typeof uploadData.seconds === 'undefined' ||
+			typeof uploadData.width === 'undefined' ||
+			typeof uploadData.height === 'undefined')
+	const requiresOriginalForSomeProcessing =
+		requiresDurationComputation || requiresThumbnailComputation || requiresVideoMetadata
 	const { mediaKey, encFilePath, originalFilePath, fileEncSha256, fileSha256, fileLength } = await encryptedStream(
 		uploadData.media,
 		options.mediaTypeOverride || mediaType,
@@ -273,6 +281,20 @@ export const prepareWAMessageMedia = async (
 				if (requiresDurationComputation) {
 					uploadData.seconds = await getAudioDuration(originalFilePath!)
 					logger?.debug('computed audio duration')
+				}
+
+				if (requiresVideoMetadata) {
+					const metadata = await getVideoMetadata(originalFilePath!)
+					if (metadata) {
+						uploadData.seconds ??= metadata.seconds
+						// keep caller-provided dimensions together rather than mixing them with the file's
+						if (typeof uploadData.width === 'undefined' && typeof uploadData.height === 'undefined') {
+							uploadData.width = metadata.width
+							uploadData.height = metadata.height
+						}
+
+						logger?.debug({ metadata }, 'read video metadata')
+					}
 				}
 
 				if (requiresWaveformProcessing) {
