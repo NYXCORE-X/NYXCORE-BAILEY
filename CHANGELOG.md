@@ -1,3 +1,9 @@
+# 1.14.0 (NYXCORE)
+
+- feat: picture slides. `sendSlides(jid, slides, { text, footer, mode })` sends 2 to 10 pictures as one swipeable carousel. Each slide is `{ image, title?, caption?, footer?, buttons? }`, and a button is a link `{ text, url }`, a copy button `{ text, copy }` or a quick reply `{ text, id }`. `mode: 'album'` sends the same pictures as the normal grouped album instead (this one works on every account).
+- fix: the `<biz>` routing node is now also added for carousels, so people other than the sender can see them.
+- note: carousels are built from the official interactive-message protocol and are not confirmed on every account type. If a carousel does not show for the other person, use `mode: 'album'`.
+
 # 1.13.0 (NYXCORE)
 
 Ported from official Baileys 7.2.2 to 7.2.4.
