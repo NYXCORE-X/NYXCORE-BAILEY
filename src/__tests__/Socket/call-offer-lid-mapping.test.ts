@@ -95,8 +95,10 @@ describe('call offers and the LID mapping', () => {
 
 		const keys = client.sock.authState.keys
 		// neither direction of the mapping may exist: phone number -> LID, and LID -> phone number
-		expect(await keys.get('lid-mapping', ['15550000002'])).toEqual({})
-		expect(await keys.get('lid-mapping', ['100000000000000_reverse'])).toEqual({})
+		const forward = await keys.get('lid-mapping', ['15550000002'])
+		const reverse = await keys.get('lid-mapping', ['100000000000000_reverse'])
+		expect(forward['15550000002'] ?? null).toBeNull()
+		expect(reverse['100000000000000_reverse'] ?? null).toBeNull()
 	})
 
 	it('still reports the offered caller number on the call event while the offer is cached', async () => {

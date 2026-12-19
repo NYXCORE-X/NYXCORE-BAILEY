@@ -39,8 +39,8 @@ import {
 	getAudioDuration,
 	getAudioWaveform,
 	getRawMediaUploadData,
-	getVideoMetadata,
 	getStream,
+	getVideoMetadata,
 	type MediaDownloadOptions,
 	toBuffer
 } from './messages-media'
