@@ -1,3 +1,14 @@
+# 1.13.0 (NYXCORE)
+
+Ported from official Baileys 7.2.2 to 7.2.4.
+
+- security: checked GHSA-gr39-hf76-ppfv (a LID to phone number mapping could be poisoned through the unauthenticated `caller_pn` of a call offer). This version is **not affected**: it never wrote a mapping from a call offer, so there was nothing to remove. A regression test now guards it, so the mapping can never be written from an offer.
+- fix: retries. The retry limit (`maxMsgRetryCount`) is now checked and counted in one step under a per-message lock, so two retries of the same message at the same time can no longer both pass it. A counter that reached the limit is kept until it expires (it used to be cleared, so the same message could start a new round of retries). The count is restored from `msgRetryCounterCache` after a reconnect, a cache that already holds the limit stops the retry, and a stanza without a participant no longer shares one "undefined" counter with all the others.
+- feat: "Restricted chat" messages (`unavailable type="sender_drop"`) are emitted as a stub with the reason in `messageStubParameters[1]`. They are acknowledged straight away, and the phone is no longer asked to resend them (it never answers).
+- fix: the parent message of an album (`sendAlbum`) is sent with `mediatype="collection"`, which the app needs to group an album in groups.
+- feat: the duration of audio (Ogg Opus/Vorbis/FLAC, MP4/M4A, MP3, AAC, WAV, AMR, FLAC) is read from the file headers by a small built-in reader instead of `music-metadata`, which had open advisories (MP4 trun heap exhaustion, AIFF unbounded allocation, DSDIFF crash). Reads are bounded and malformed files give `undefined`. `music-metadata` is no longer imported; it can be removed from `package.json` with `yarn remove music-metadata`.
+- feat: a video sent without `seconds`, `width` or `height` gets them read from its MP4 headers (no ffmpeg needed), so the recipient sees the duration and the right bubble shape before it downloads. New option `seconds` on video messages.
+
 # 1.12.0 (NYXCORE)
 
 - feat: chat themes. `setChatTheme(jid, { wallpaper, colorSchemeId })` and `clearChatTheme(jid)` change the colour or wallpaper of a chat. WhatsApp shares a chat's theme with the other person, so it is sent as a protocol message (`ProtocolMessage.chatThemeSetting`) the way the official client does it. Wallpapers: `{ type: 'image', image: Buffer }` (your own picture, uploaded for you), `{ type: 'solid', light: '#1f6feb', dark?, doodle? }`, `{ type: 'default' }`, `{ type: 'stock', id }` (WhatsApp's own) and `{ type: 'animated', id }`.
