@@ -119,7 +119,7 @@ await sock.sendSlides(jid, slides, { mode: 'album' })
 - A slide can carry a short sound clip: `{ image, caption, audio: { url: 'https://example.com/meow.ogg' } }` (experimental).
 - Needs at least 2 and at most 10 slides, and every slide needs an image.
 - Button taps arrive as normal button replies, so `waitForButton` works on them.
-- Carousels are built from WhatsApp's official interactive-message format. WhatsApp can hide them on some account types. If the other person does not see the carousel, use `mode: 'album'`.
+- Carousels are built from WhatsApp's interactive-message format and WhatsApp decides who can see them: they render on WhatsApp Web / Desktop and may render on Android, but on iPhone only the text shows (confirmed on one iPhone). If the other person does not see the carousel, use `mode: 'album'`.
 
 
 ### Fun helpers
