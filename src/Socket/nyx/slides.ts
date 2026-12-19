@@ -32,6 +32,10 @@ export interface Slide {
 	/** small grey line at the bottom of the card */
 	footer?: string
 	buttons?: SlideButton[]
+	/** a short sound clip on the card (ogg/opus, mp3 or m4a): a Buffer or { url }. Experimental. */
+	audio?: any
+	/** mimetype of the audio (default audio/ogg; codecs=opus) */
+	audioMimetype?: string
 }
 
 export interface SendSlidesOptions {
@@ -85,10 +89,20 @@ export const makeSlides = (sock: AnySock) => {
 		const cards: any[] = []
 		for (const s of slides) {
 			const media = await prepareWAMessageMedia({ image: s.image } as any, { upload: sock.waUploadToServer } as any)
+			// a sound clip lives in the footer of the card, the only place a card can carry audio
+			let footer: any = s.footer ? { text: s.footer } : undefined
+			if (s.audio) {
+				const sound = await prepareWAMessageMedia(
+					{ audio: s.audio, ptt: false, mimetype: s.audioMimetype || 'audio/ogg; codecs=opus' } as any,
+					{ upload: sock.waUploadToServer } as any
+				)
+				footer = { ...(footer || {}), hasMediaAttachment: true, audioMessage: sound.audioMessage }
+			}
+
 			cards.push({
 				header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
 				body: { text: cardText(s) || ' ' },
-				...(s.footer ? { footer: { text: s.footer } } : {}),
+				...(footer ? { footer } : {}),
 				nativeFlowMessage: { buttons: (s.buttons || []).map(slideButton), messageParamsJson: '' }
 			})
 		}

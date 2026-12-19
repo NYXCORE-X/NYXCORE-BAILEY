@@ -20,9 +20,9 @@ It is not affiliated with or endorsed by WhatsApp. Use it responsibly: no spam, 
 | Area | What's new |
 |---|---|
 | **Decryption** | Edits from the normal WhatsApp app and poll votes are decrypted for you and emitted as `messages.edit` / `poll.vote`. A persistent secret store keeps this working across restarts. Phone and LID ids are both tried. |
-| **Sending** | Group status, normal status, albums, picture slides (swipeable carousel), sticker packs, events, queued / bulk sending with safe gaps. |
+| **Sending** | Group status, normal status, albums, picture slides (swipeable carousel), slideshow stickers, self-updating and self-deleting messages, sticker packs, events, queued / bulk sending with safe gaps. |
 | **Buttons** | Native-flow buttons get the routing node automatically, so they show up for **everyone**, not just you. |
-| **Bots & games** | `waitForMessage / Reply / Button / Reaction`, polls as quizzes, `animate`, `typewriter`, `countdown`. |
+| **Bots & games** | `waitForMessage / Reply / Button / Reaction`, polls as quizzes, `sendPollGame` (timed quiz with a leaderboard), `animate`, `typewriter`, `countdown`. |
 | **Reliability** | App-state key check + repair, `deleteForMe`, `diagnose()`, crash-safe auth state, one-file session backup. |
 | **Chat tools** | Archive, lock, clear, delete, pin, mute, mark read, disappearing messages, pin messages. Private chats and groups. |
 | **Presence** | `keepPresence`: stay always online or always offline. |
@@ -116,9 +116,50 @@ await sock.sendSlides(jid, [
 await sock.sendSlides(jid, slides, { mode: 'album' })
 ```
 
+- A slide can carry a short sound clip: `{ image, caption, audio: { url: 'https://example.com/meow.ogg' } }` (experimental).
 - Needs at least 2 and at most 10 slides, and every slide needs an image.
 - Button taps arrive as normal button replies, so `waitForButton` works on them.
 - Carousels are built from WhatsApp's official interactive-message format. WhatsApp can hide them on some account types. If the other person does not see the carousel, use `mode: 'album'`.
+
+
+### Fun helpers
+
+```js
+// A message that updates itself every 5 s (at least 2 s). Stops after `rounds` updates, on stop(), or after 3 failures.
+const ticker = await sock.sendLiveTicker(jid, async () => `₿ ${await getPrice()}`, { intervalMs: 5000, rounds: 30, finalText: 'Market closed' })
+await ticker.stop()
+
+// A message that deletes itself for everyone after 30 seconds (timers are lost when the bot restarts)
+const t = await sock.sendTimedMessage(jid, { text: 'This disappears' }, 30)
+t.cancel()      // keep it after all
+await t.deleteNow()
+
+// A quiz game with polls: faster right answers earn more (1000 down to 100), a leaderboard at the end
+const { ranking } = await sock.sendPollGame(jid, [
+  { question: 'Capital of France?', options: ['Rome', 'Paris', 'Oslo'], answer: 'Paris' },
+  { question: '2 + 2?', options: ['3', '4'], answer: 1, seconds: 10 }
+], { seconds: 20 })
+
+// 2 to 8 pictures as ONE animated sticker (needs ffmpeg). Add `audio` and it becomes a sound sticker.
+await sock.sendSlideshowSticker(jid, [img1, img2, img3], { ms: 600, pack: 'My pack', author: 'Me' })
+await sock.sendSlideshowSticker(jid, [img1, img2], { audio: { url: 'https://example.com/pop.ogg' } })
+```
+
+### Voice and video calls
+
+Calls come from the separate `baileys-voip` package, so they are optional. Install it, then ask for the call manager:
+
+```sh
+npm i baileys-voip node-datachannel   # and ffmpeg on the PATH
+```
+
+```js
+const calls = await sock.getCallManager()
+calls.on('incoming', offer => offer.accept())
+const call = await calls.place('2348012345678@s.whatsapp.net')
+```
+
+See the `baileys-voip` README for players, video and group calls. It has not been tested with this fork yet.
 
 ## Games and live messages
 
