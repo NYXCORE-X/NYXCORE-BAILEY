@@ -84,7 +84,9 @@ import { makeNewsletterSocket } from './newsletter'
  */
 const getButtonNodes = (message: proto.IMessage, jid: string): BinaryNode[] | undefined => {
 	const m = normalizeMessageContent(message) || message
-	const hasFlow = !!m?.interactiveMessage?.nativeFlowMessage
+	const hasFlow =
+		!!m?.interactiveMessage?.nativeFlowMessage ||
+		!!m?.interactiveMessage?.carouselMessage?.cards?.some(c => c.nativeFlowMessage)
 	const hasButtons = !!m?.buttonsMessage
 	if (!hasFlow && !hasButtons) return undefined
 	const nodes: BinaryNode[] = [

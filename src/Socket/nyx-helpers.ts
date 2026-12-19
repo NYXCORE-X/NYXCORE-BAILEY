@@ -33,6 +33,7 @@ import { makePayments } from './nyx/payments'
 import { makePolls } from './nyx/polls'
 import { makePresence } from './nyx/presence'
 import { type AnySock, formatPairingCode, normalizePhone, parseChannelInvite } from './nyx/shared'
+import { makeSlides } from './nyx/slides'
 import { makeSoundSticker } from './nyx/soundSticker'
 import { makeStatus } from './nyx/status'
 import { makeStickerPack } from './nyx/stickerPack'
@@ -40,6 +41,7 @@ import { makeStickerPack } from './nyx/stickerPack'
 export { formatPairingCode, normalizePhone, parseChannelInvite }
 export type { SafePairingOptions } from './nyx/shared'
 export type { ArticleCardOptions } from './nyx/cards'
+export type { SendSlidesOptions, Slide, SlideButton } from './nyx/slides'
 export type { DisappearingDuration } from './nyx/chats'
 export { disappearingSeconds } from './nyx/chats'
 export { ANTI_BAN_TIPS } from './nyx/humanize'
@@ -55,6 +57,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makePolls(sock),
 	...makePayments(sock),
 	...makeCards(sock),
+	...makeSlides(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),
 	...makeHealth(sock),
