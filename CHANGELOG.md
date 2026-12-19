@@ -1,3 +1,12 @@
+# 1.15.0 (NYXCORE)
+
+- feat: `sendLiveTicker(jid, () => text, { intervalMs, rounds, finalText })`. One message that edits itself with fresh text (prices, scores, a countdown). Updates are at least 2 s apart, repeats are skipped and it stops after 3 failed updates. Returns `{ message, stop, done }`.
+- feat: `sendTimedMessage(jid, content, seconds)`. Sends a message and deletes it for everyone after 1 to 86400 seconds. Returns `{ message, cancel, deleteNow }`. Timers are lost when the bot restarts.
+- feat: `sendPollGame(jid, questions, { seconds })`. A quiz played with polls: one poll per question, a right answer earns 1000 points that fall to 100 as time runs out, the answer is revealed after each question and a leaderboard closes the game. Returns `{ scores, ranking }`.
+- feat: `sendSlideshowSticker(jid, images, { ms, audio })` and `makeSlideshowSticker(images)`. 2 to 8 pictures as ONE animated sticker (needs ffmpeg), kept under WhatsApp's 500 KB limit. Give it `audio` to make it a sound sticker.
+- feat: slides in `sendSlides` take an `audio` clip (Buffer or `{ url }`), sent in the footer of the card. Experimental: not confirmed on every account type.
+- feat: `getCallManager()` loads the optional `baileys-voip` package for voice and video calls (`npm i baileys-voip node-datachannel`, ffmpeg on the PATH) and hands it this socket. The package is not bundled and was not tested with this fork yet.
+
 # 1.14.0 (NYXCORE)
 
 - feat: picture slides. `sendSlides(jid, slides, { text, footer, mode })` sends 2 to 10 pictures as one swipeable carousel. Each slide is `{ image, title?, caption?, footer?, buttons? }`, and a button is a link `{ text, url }`, a copy button `{ text, copy }` or a quick reply `{ text, id }`. `mode: 'album'` sends the same pictures as the normal grouped album instead (this one works on every account).

@@ -1,6 +1,8 @@
 import { spawn } from 'child_process'
 import { randomBytes } from 'crypto'
-import { readFile } from 'fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
 
 export type StickerOptions = {
 	/** pack name shown in WhatsApp */
@@ -202,4 +204,74 @@ export const toVoiceNote = async (input: Buffer | Uint8Array | string) => {
 		],
 		buf
 	)
+}
+
+export type SlideshowStickerOptions = StickerOptions & {
+	/** how long each picture stays, in milliseconds (default 700, 200 to 3000) */
+	ms?: number
+}
+
+/** WhatsApp refuses animated stickers over about 500 KB. */
+export const MAX_ANIMATED_STICKER_BYTES = 500 * 1024
+
+/**
+ * Turn 2 to 8 pictures into ONE animated sticker that flips from picture to picture (needs ffmpeg).
+ * Every picture is fitted into 512x512 first, so different sizes and formats can be mixed.
+ * The quality is lowered step by step until the sticker is small enough for WhatsApp.
+ */
+export const makeSlideshowSticker = async (
+	images: Array<Buffer | Uint8Array | string>,
+	opts: SlideshowStickerOptions = {}
+) => {
+	if (!Array.isArray(images) || images.length < 2 || images.length > 8) {
+		throw new Error('A slideshow sticker needs 2 to 8 pictures.')
+	}
+
+	const ms = Math.min(3000, Math.max(200, Math.round(opts.ms ?? 700)))
+	const fit = opts.fit ?? 'full'
+	const vf =
+		fit === 'crop'
+			? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512,format=rgba'
+			: 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba'
+	const dir = await mkdtemp(join(tmpdir(), 'nyx-slides-'))
+	try {
+		for (let i = 0; i < images.length; i++) {
+			const src = await toBuffer(images[i]!)
+			const png = await run(
+				'ffmpeg',
+				['-v', 'error', '-i', 'pipe:0', '-vf', vf, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1'],
+				src
+			)
+			await writeFile(join(dir, `f${String(i).padStart(3, '0')}.png`), png)
+		}
+
+		let quality = opts.quality ?? 70
+		for (;;) {
+			const webp = await run('ffmpeg', [
+				'-v',
+				'error',
+				'-framerate',
+				String(1000 / ms),
+				'-i',
+				join(dir, 'f%03d.png'),
+				'-c:v',
+				'libwebp_anim',
+				'-loop',
+				'0',
+				'-q:v',
+				String(quality),
+				'-an',
+				'-f',
+				'webp',
+				'pipe:1'
+			])
+			if (webp.length <= MAX_ANIMATED_STICKER_BYTES || quality <= 20) {
+				return opts.pack || opts.author || opts.emojis ? addStickerExif(webp, opts) : webp
+			}
+
+			quality -= 15
+		}
+	} finally {
+		await rm(dir, { recursive: true, force: true }).catch(() => undefined)
+	}
 }

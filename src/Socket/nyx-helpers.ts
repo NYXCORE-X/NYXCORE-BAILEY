@@ -20,10 +20,12 @@
  * cannot change the behaviour of the core protocol code.
  */
 import { canRenderHtmlPreview, renderHtmlPreview } from '../Utils/html-preview'
+import { makeCalls } from './nyx/calls'
 import { makeCards } from './nyx/cards'
 import { makeChannels } from './nyx/channels'
 import { makeChatTools } from './nyx/chats'
 import { makeChatTheme } from './nyx/chatTheme'
+import { makeFun } from './nyx/fun'
 import { makeGroupStatus } from './nyx/groupStatus'
 import { makeHealth } from './nyx/health'
 import { makeHtml } from './nyx/html'
@@ -41,6 +43,13 @@ import { makeStickerPack } from './nyx/stickerPack'
 export { formatPairingCode, normalizePhone, parseChannelInvite }
 export type { SafePairingOptions } from './nyx/shared'
 export type { ArticleCardOptions } from './nyx/cards'
+export type {
+	LiveTickerOptions,
+	PollGameOptions,
+	PollGameQuestion,
+	PollGameResult,
+	TimedMessageResult
+} from './nyx/fun'
 export type { SendSlidesOptions, Slide, SlideButton } from './nyx/slides'
 export type { DisappearingDuration } from './nyx/chats'
 export { disappearingSeconds } from './nyx/chats'
@@ -58,6 +67,8 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makePayments(sock),
 	...makeCards(sock),
 	...makeSlides(sock),
+	...makeFun(sock),
+	...makeCalls(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),
 	...makeHealth(sock),
