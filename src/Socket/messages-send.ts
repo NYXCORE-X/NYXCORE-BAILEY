@@ -1226,7 +1226,10 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 	}
 
 	const getMediaType = (message: proto.IMessage) => {
-		if (message.imageMessage) {
+		if (message.albumMessage) {
+			// the album parent stanza: without mediatype="collection" the app does not group the album in groups
+			return 'collection'
+		} else if (message.imageMessage) {
 			return 'image'
 		} else if (message.videoMessage) {
 			return message.videoMessage.gifPlayback ? 'gif' : 'video'
