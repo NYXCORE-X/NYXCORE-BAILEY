@@ -20,7 +20,7 @@ It is not affiliated with or endorsed by WhatsApp. Use it responsibly: no spam, 
 | Area | What's new |
 |---|---|
 | **Decryption** | Edits from the normal WhatsApp app and poll votes are decrypted for you and emitted as `messages.edit` / `poll.vote`. A persistent secret store keeps this working across restarts. Phone and LID ids are both tried. |
-| **Sending** | Group status, normal status, albums, sticker packs, events, queued / bulk sending with safe gaps. |
+| **Sending** | Group status, normal status, albums, picture slides (swipeable carousel), sticker packs, events, queued / bulk sending with safe gaps. |
 | **Buttons** | Native-flow buttons get the routing node automatically, so they show up for **everyone**, not just you. |
 | **Bots & games** | `waitForMessage / Reply / Button / Reaction`, polls as quizzes, `animate`, `typewriter`, `countdown`. |
 | **Reliability** | App-state key check + repair, `deleteForMe`, `diagnose()`, crash-safe auth state, one-file session backup. |
@@ -89,7 +89,36 @@ await sock.sendQueued(jid, { text: 'one' }, { minGap: 900, jitter: 500 })
 await sock.sendBulk([jid1, jid2], { text: 'Announcement' }, { delay: 2500 })
 ```
 
-**Buttons:** native-flow / interactive messages get the `<biz>` routing node added automatically, so recipients see the buttons too.
+**Buttons:** native-flow / interactive messages get the `<biz>` routing node added automatically, so recipients see the buttons too (carousels included).
+
+### Picture slides
+
+`sendSlides` sends 2 to 10 pictures as one swipeable carousel, like a slideshow. Every slide is a card with a picture, an optional title, caption, footer and buttons.
+
+```js
+await sock.sendSlides(jid, [
+  {
+    image: { url: 'https://example.com/1.jpg' },   // a url, a Buffer or a stream
+    title: 'Cat',                                   // bold line
+    caption: 'This one is sleepy',                  // text under the picture
+    footer: 'slide 1/3',                            // small grey line
+    buttons: [
+      { text: 'Open',  url: 'https://example.com' }, // opens a link
+      { text: 'Copy',  copy: 'CODE123' },            // copies text
+      { text: 'Pick',  id: 'cat' }                   // quick reply, comes back as a button response
+    ]
+  },
+  { image: buffer2, caption: 'Second picture' },
+  { image: buffer3, title: 'Last one' }
+], { text: 'My pictures', footer: 'swipe →' })
+
+// the same pictures as the normal grouped album (works on every account)
+await sock.sendSlides(jid, slides, { mode: 'album' })
+```
+
+- Needs at least 2 and at most 10 slides, and every slide needs an image.
+- Button taps arrive as normal button replies, so `waitForButton` works on them.
+- Carousels are built from WhatsApp's official interactive-message format. WhatsApp can hide them on some account types. If the other person does not see the carousel, use `mode: 'album'`.
 
 ## Games and live messages
 
