@@ -1,3 +1,11 @@
+# 1.17.0 (NYXCORE)
+
+- feat: `askButtons` and the new `sendConfirm(jid, { text, yes?, no? })` also accept a TYPED answer (the number, the button text or the id). WhatsApp greys out quick replies and lists on a message the same account sent, so the bot's own phone could never tap them. Typed answers turn on by themselves when the question is asked in reply to the bot's own account, or with `{ typed: true }`. The choices are numbered under the text and it says "Reply with the number."
+- feat: new button kinds: `{ text, reminder: id }` (Remind me), `{ text, cancelReminder: id }`, `{ text, webview: 'https://...' }` (opens a page inside WhatsApp, experimental), and a raw `{ name, buttonParamsJson }` for any other native-flow button.
+- feat: `buttonChoices(buttons)` lists every answer a set of buttons can give, in order.
+- change: with `fallbackText`, answers are numbered and links, copy and call buttons are listed with their value (`🔗 Site: https://...`).
+- fix: `askButtons` now waits with `waitForMessage`, so a person who may answer is checked properly (also in groups with LIDs).
+
 # 1.16.0 (NYXCORE)
 
 - feat: our own interactive buttons. `sendButtons(jid, { text, title?, footer?, image?|video?|document?, buttons, fallbackText? })` sends quick-reply, link, copy, call and location buttons. `sendList(jid, { text, buttonText, sections })` sends a pick list. `askButtons(jid, options, { from, timeout })` sends the buttons and waits for the tap, ignoring taps that belong to other messages.

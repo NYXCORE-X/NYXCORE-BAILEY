@@ -10,6 +10,7 @@ export * from './WAUSync/index'
 
 export {
 	disappearingSeconds,
+	buttonChoices,
 	formatPairingCode,
 	interactiveButton,
 	makeNyxHelpers,

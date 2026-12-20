@@ -107,7 +107,10 @@ await sock.sendButtons(jid, {
     { text: 'Open site', url: 'https://example.com' },    // opens a link
     { text: 'Copy code', copy: 'ABC-123' },               // copies text
     { text: 'Call us', phone: '+2348000000000' },         // starts a call
-    { text: 'Share location', location: true }            // asks for the location
+    { text: 'Share location', location: true },           // asks for the location
+    { text: 'Remind me', reminder: 'event-1' },           // "Remind me" (WhatsApp asks when)
+    { text: 'Open page', webview: 'https://example.com' } // opens a page inside WhatsApp (experimental)
+    // or any native-flow button yourself: { name: 'cta_url', buttonParamsJson: '{...}' }
   ]
 })
 
@@ -118,8 +121,11 @@ await sock.sendList(jid, {
   sections: [{ title: 'Fruit', rows: [{ id: 'a', title: 'Apple', description: 'red' }, { id: 'b', title: 'Banana' }] }]
 })
 
-// 3. ask and wait for the tap (returns { id } or { id: null } when nobody tapped in time)
+// 3. ask and wait for the answer (returns { id } or { id: null } when nobody answered in time)
 const { id } = await sock.askButtons(jid, { text: 'Sure?', buttons: [{ text: 'Yes', id: 'y' }, { text: 'No', id: 'n' }] }, { from: sender, timeout: 30000 })
+
+// 3b. a yes / no question: true, false, or null when nobody answered
+const ok = await sock.sendConfirm(jid, { text: 'Delete this file?', yes: 'Delete', no: 'Keep' }, { from: sender })
 
 // 4. read a tap from any incoming message
 import { parseButtonReply } from '@nyxcore/nyxcorebailey'
@@ -129,7 +135,8 @@ const tap = parseButtonReply(msg)   // { id, text, kind } or null
 - Up to 10 buttons per message and only one list button. Quick-reply ids must be different.
 - The `<biz>` routing node is added for you. Without it WhatsApp accepts the message but shows only the text.
 - WhatsApp decides which phones draw buttons. If a phone shows only the text, add `fallbackText: true`: the choices are then also written under the text as a numbered list.
-- `askButtons` only counts a tap on THESE buttons, so a tap on an older menu is ignored.
+- `askButtons` only counts an answer that belongs to THESE buttons, so a tap on an older menu is ignored.
+- **The bot's own phone cannot tap quick replies or lists.** WhatsApp greys them out on a message sent by the same account. When `askButtons` / `sendConfirm` is asked in reply to a message from the bot's own account (`quoted.key.fromMe`), typed answers switch on by themselves: the choices are numbered under the text and the owner answers with the number, the button text or the id. Pass `typed: true` / `typed: false` to force it. Link, copy and call buttons always work.
 
 ### Picture slides
 
