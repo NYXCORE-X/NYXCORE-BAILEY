@@ -8,6 +8,7 @@
  *   soundSticker sendSoundSticker, downloadSoundStickerAudio, getSoundSticker, isSoundSticker
  *   polls        pollResults, votePoll
  *   payments     requestPayment
+ *   buttons      sendButtons, sendList, askButtons (+ parseButtonReply, interactiveButton)
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
  *   presence     keepPresence (always online / always offline)
@@ -20,6 +21,7 @@
  * cannot change the behaviour of the core protocol code.
  */
 import { canRenderHtmlPreview, renderHtmlPreview } from '../Utils/html-preview'
+import { makeButtons } from './nyx/buttons'
 import { makeCalls } from './nyx/calls'
 import { makeCards } from './nyx/cards'
 import { makeChannels } from './nyx/channels'
@@ -50,6 +52,15 @@ export type {
 	PollGameResult,
 	TimedMessageResult
 } from './nyx/fun'
+export { interactiveButton, parseButtonReply } from './nyx/buttons'
+export type {
+	ButtonReply,
+	InteractiveButton,
+	ListRow,
+	ListSection,
+	SendButtonsOptions,
+	SendListOptions
+} from './nyx/buttons'
 export type { SendSlidesOptions, Slide, SlideButton } from './nyx/slides'
 export type { DisappearingDuration } from './nyx/chats'
 export { disappearingSeconds } from './nyx/chats'
@@ -67,6 +78,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makePayments(sock),
 	...makeCards(sock),
 	...makeSlides(sock),
+	...makeButtons(sock),
 	...makeFun(sock),
 	...makeCalls(sock),
 	...makeChatTools(sock),

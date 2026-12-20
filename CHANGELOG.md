@@ -1,3 +1,10 @@
+# 1.16.0 (NYXCORE)
+
+- feat: our own interactive buttons. `sendButtons(jid, { text, title?, footer?, image?|video?|document?, buttons, fallbackText? })` sends quick-reply, link, copy, call and location buttons. `sendList(jid, { text, buttonText, sections })` sends a pick list. `askButtons(jid, options, { from, timeout })` sends the buttons and waits for the tap, ignoring taps that belong to other messages.
+- feat: `parseButtonReply(message)` reads a tapped button or list row from any incoming message (legacy buttons, templates, lists and interactive replies) and returns `{ id, text, kind }`, or null.
+- feat: `interactiveButton(button)` builds one native-flow button, if you want to assemble a message yourself.
+- note: buttons are sent as a native-flow message with the `<biz>` routing node. Which phones draw them is up to WhatsApp, so `fallbackText: true` also writes the choices under the text.
+
 # 1.15.1 (NYXCORE)
 
 - fix: every slide card now carries `messageVersion: 1` on its native flow, like WhatsApp Web expects.

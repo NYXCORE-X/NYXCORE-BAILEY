@@ -91,6 +91,46 @@ await sock.sendBulk([jid1, jid2], { text: 'Announcement' }, { delay: 2500 })
 
 **Buttons:** native-flow / interactive messages get the `<biz>` routing node added automatically, so recipients see the buttons too (carousels included).
 
+### Interactive buttons
+
+Our own buttons, no extra package. Quick replies, links, copy, call, location and pick lists, with an optional picture on top.
+
+```js
+// 1. buttons under a message
+await sock.sendButtons(jid, {
+  text: 'Delete this file?',
+  title: 'Careful',                    // bold line on top (optional)
+  footer: 'This cannot be undone',     // small grey line (optional)
+  image: { url: 'https://example.com/a.jpg' }, // or video / document (optional)
+  buttons: [
+    { text: 'Yes, delete', id: 'yes' },                   // quick reply: sends the id back
+    { text: 'Open site', url: 'https://example.com' },    // opens a link
+    { text: 'Copy code', copy: 'ABC-123' },               // copies text
+    { text: 'Call us', phone: '+2348000000000' },         // starts a call
+    { text: 'Share location', location: true }            // asks for the location
+  ]
+})
+
+// 2. a pick list (one button that opens a list of rows)
+await sock.sendList(jid, {
+  text: 'What do you want?',
+  buttonText: 'Open menu',
+  sections: [{ title: 'Fruit', rows: [{ id: 'a', title: 'Apple', description: 'red' }, { id: 'b', title: 'Banana' }] }]
+})
+
+// 3. ask and wait for the tap (returns { id } or { id: null } when nobody tapped in time)
+const { id } = await sock.askButtons(jid, { text: 'Sure?', buttons: [{ text: 'Yes', id: 'y' }, { text: 'No', id: 'n' }] }, { from: sender, timeout: 30000 })
+
+// 4. read a tap from any incoming message
+import { parseButtonReply } from '@nyxcore/nyxcorebailey'
+const tap = parseButtonReply(msg)   // { id, text, kind } or null
+```
+
+- Up to 10 buttons per message and only one list button. Quick-reply ids must be different.
+- The `<biz>` routing node is added for you. Without it WhatsApp accepts the message but shows only the text.
+- WhatsApp decides which phones draw buttons. If a phone shows only the text, add `fallbackText: true`: the choices are then also written under the text as a numbered list.
+- `askButtons` only counts a tap on THESE buttons, so a tap on an older menu is ignored.
+
 ### Picture slides
 
 `sendSlides` sends 2 to 10 pictures as one swipeable carousel, like a slideshow. Every slide is a card with a picture, an optional title, caption, footer and buttons.

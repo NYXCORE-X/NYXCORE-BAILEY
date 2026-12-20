@@ -11,11 +11,22 @@ export * from './WAUSync/index'
 export {
 	disappearingSeconds,
 	formatPairingCode,
+	interactiveButton,
 	makeNyxHelpers,
 	normalizePhone,
+	parseButtonReply,
 	parseChannelInvite
 } from './Socket/nyx-helpers'
-export type { DisappearingDuration, NyxHelpers } from './Socket/nyx-helpers'
+export type {
+	ButtonReply,
+	DisappearingDuration,
+	InteractiveButton,
+	ListRow,
+	ListSection,
+	NyxHelpers,
+	SendButtonsOptions,
+	SendListOptions
+} from './Socket/nyx-helpers'
 export { makeResilientSocket, backoffDelay } from './Socket/nyx-resilient'
 export type WASocket = ReturnType<typeof makeWASocket>
 export { makeWASocket }
