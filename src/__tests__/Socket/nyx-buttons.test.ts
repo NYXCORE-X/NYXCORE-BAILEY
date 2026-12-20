@@ -219,6 +219,7 @@ describe('askButtons', () => {
 			expect(r.id).toBe(want)
 			expect(sentFlow(sock).body.text).toBe('Sure?\n\n1. Yes\n2. No\n\n_Reply with the number._')
 		}
+
 		expect(
 			(
 				await makeButtons(makeSock([said('7'), said('maybe')])).askButtons('a@g.us', yesNo, {
@@ -230,7 +231,7 @@ describe('askButtons', () => {
 	})
 
 	it("turns typed answers on by itself when asked in reply to the bot's own account, and takes its own message", async () => {
-		const own = { key: { fromMe: true } }
+		const own = { key: { fromMe: true, remoteJid: 'a@g.us', id: 'Q1' }, message: { conversation: 'hi' } }
 		const sock = makeSock([said('1', { fromMe: true, participant: undefined })])
 		const r = await makeButtons(sock).askButtons('a@g.us', { ...yesNo, quoted: own })
 		expect(r.id).toBe('y')
