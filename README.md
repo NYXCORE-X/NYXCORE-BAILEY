@@ -91,6 +91,27 @@ await sock.sendBulk([jid1, jid2], { text: 'Announcement' }, { delay: 2500 })
 
 **Buttons:** native-flow / interactive messages get the `<biz>` routing node added automatically, so recipients see the buttons too (carousels included).
 
+### View-once text
+
+WhatsApp is rolling out text that can be opened once (long-press the send button, then "View once"). Bailey can send it too.
+
+```js
+await sock.sendViewOnceText(jid, 'the code is 4821')
+await sock.sendViewOnceText(jid, 'secret', { quoted: msg, mentions: [jid2] })
+await sock.sendViewOnceText(jid, 'secret', { wrap: false })   // the flag only, without the view-once wrapper
+
+// the normal way works as well
+await sock.sendMessage(jid, { text: 'the code is 4821', viewOnce: true })
+
+// read one that someone sent you
+import { getViewOnceText } from '@nyxcore/nyxcorebailey'
+const secret = getViewOnceText(msg)   // the text, or null when it is not a view-once text
+```
+
+- It is an `extendedTextMessage` with its `viewOnce` flag set, wrapped in `viewOnceMessage` like view-once photos and videos. If a WhatsApp version wants the flag without the wrapper, use `wrap: false`.
+- **Experimental.** The feature is still reaching phones (beta first). A phone that does not have it shows the text like a normal message, so do not use it for anything that must stay private.
+- Up to 4096 characters.
+
 ### Interactive buttons
 
 Our own buttons, no extra package. Quick replies, links, copy, call, location and pick lists, with an optional picture on top.

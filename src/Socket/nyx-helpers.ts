@@ -8,6 +8,7 @@
  *   soundSticker sendSoundSticker, downloadSoundStickerAudio, getSoundSticker, isSoundSticker
  *   polls        pollResults, votePoll
  *   payments     requestPayment
+ *   view once    sendViewOnceText (+ getViewOnceText)
  *   buttons      sendButtons, sendList, askButtons, sendConfirm (+ parseButtonReply, interactiveButton)
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
@@ -41,6 +42,7 @@ import { makeSlides } from './nyx/slides'
 import { makeSoundSticker } from './nyx/soundSticker'
 import { makeStatus } from './nyx/status'
 import { makeStickerPack } from './nyx/stickerPack'
+import { makeViewOnceText } from './nyx/viewOnceText'
 
 export { formatPairingCode, normalizePhone, parseChannelInvite }
 export type { SafePairingOptions } from './nyx/shared'
@@ -53,6 +55,8 @@ export type {
 	TimedMessageResult
 } from './nyx/fun'
 export { buttonChoices, interactiveButton, parseButtonReply } from './nyx/buttons'
+export { getViewOnceText } from './nyx/viewOnceText'
+export type { SendViewOnceTextOptions } from './nyx/viewOnceText'
 export type {
 	ButtonReply,
 	InteractiveButton,
@@ -80,6 +84,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeSlides(sock),
 	...makeButtons(sock),
 	...makeFun(sock),
+	...makeViewOnceText(sock),
 	...makeCalls(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),
