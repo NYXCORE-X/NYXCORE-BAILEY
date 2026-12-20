@@ -8,7 +8,7 @@
  *   soundSticker sendSoundSticker, downloadSoundStickerAudio, getSoundSticker, isSoundSticker
  *   polls        pollResults, votePoll
  *   payments     requestPayment
- *   buttons      sendButtons, sendList, askButtons (+ parseButtonReply, interactiveButton)
+ *   buttons      sendButtons, sendList, askButtons, sendConfirm (+ parseButtonReply, interactiveButton)
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
  *   presence     keepPresence (always online / always offline)
@@ -52,7 +52,7 @@ export type {
 	PollGameResult,
 	TimedMessageResult
 } from './nyx/fun'
-export { interactiveButton, parseButtonReply } from './nyx/buttons'
+export { buttonChoices, interactiveButton, parseButtonReply } from './nyx/buttons'
 export type {
 	ButtonReply,
 	InteractiveButton,
