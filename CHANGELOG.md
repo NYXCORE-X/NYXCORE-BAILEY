@@ -1,3 +1,7 @@
+# 1.17.1 (NYXCORE)
+
+- fix: with `fallbackText`, a link / copy / call line no longer gets a second emoji when the button text already starts with one (`🔗 🔗 Open` is now `🔗 Open`).
+
 # 1.17.0 (NYXCORE)
 
 - feat: `askButtons` and the new `sendConfirm(jid, { text, yes?, no? })` also accept a TYPED answer (the number, the button text or the id). WhatsApp greys out quick replies and lists on a message the same account sent, so the bot's own phone could never tap them. Typed answers turn on by themselves when the question is asked in reply to the bot's own account, or with `{ typed: true }`. The choices are numbered under the text and it says "Reply with the number."

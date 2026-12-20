@@ -108,6 +108,20 @@ describe('sendButtons', () => {
 		expect(sentFlow(sock).body.text).toBe('Pick\n\n1. One\n🔗 Site: https://a.b')
 	})
 
+	it('does not double the emoji when the button text already starts with one', async () => {
+		const sock = makeSock()
+		await makeButtons(sock).sendButtons('a@g.us', {
+			text: 'Pick',
+			fallbackText: true,
+			buttons: [
+				{ text: '🔗 Open', url: 'https://a.b' },
+				{ text: '📋 Copy', copy: 'X' },
+				{ text: 'Call', phone: '+2348000000000' }
+			]
+		})
+		expect(sentFlow(sock).body.text).toBe('Pick\n\n🔗 Open: https://a.b\n📋 Copy: X\n📞 Call: +2348000000000')
+	})
+
 	it('rejects bad input: no text, no buttons, too many, two lists, repeated ids', async () => {
 		const { sendButtons } = makeButtons(makeSock())
 		await expect(sendButtons('a@g.us', { text: '', buttons: [{ text: 'a' }] })).rejects.toThrow('needs text')

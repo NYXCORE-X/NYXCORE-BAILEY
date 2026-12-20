@@ -236,11 +236,13 @@ const numbered = (buttons: InteractiveButton[], typed: boolean) => {
 	const lines = buttonChoices(buttons).map(
 		(c, i) => `${i + 1}. ${c.label}${c.description ? ` - ${c.description}` : ''}`
 	)
+	// the button text often starts with its own emoji already: do not put a second one in front
+	const icon = (emoji: string, text: string) => (/^\p{Extended_Pictographic}/u.test(text) ? '' : `${emoji} `)
 	for (const b of buttons) {
-		if (b.url) lines.push(`🔗 ${b.text}: ${b.url}`)
-		else if (b.copy !== undefined) lines.push(`📋 ${b.text}: ${b.copy}`)
-		else if (b.phone) lines.push(`📞 ${b.text}: ${b.phone}`)
-		else if (b.webview) lines.push(`🌐 ${b.text}: ${b.webview}`)
+		if (b.url) lines.push(`${icon('🔗', b.text)}${b.text}: ${b.url}`)
+		else if (b.copy !== undefined) lines.push(`${icon('📋', b.text)}${b.text}: ${b.copy}`)
+		else if (b.phone) lines.push(`${icon('📞', b.text)}${b.text}: ${b.phone}`)
+		else if (b.webview) lines.push(`${icon('🌐', b.text)}${b.text}: ${b.webview}`)
 	}
 
 	return lines.join('\n') + (typed && buttonChoices(buttons).length ? '\n\n_Reply with the number._' : '')
