@@ -655,6 +655,11 @@ export const generateWAMessageContent = async (
 			extContent.font = options.font
 		}
 
+		// view-once TEXT: WhatsApp's text message has its own viewOnce flag (the wrapper below is added as well)
+		if (hasOptionalProperty(message, 'viewOnce') && !!message.viewOnce) {
+			extContent.viewOnce = true
+		}
+
 		m.extendedTextMessage = extContent
 	} else if (hasNonNullishProperty(message, 'contacts')) {
 		const contactLen = message.contacts.contacts.length

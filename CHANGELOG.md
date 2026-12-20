@@ -1,3 +1,7 @@
+# 1.17.2 (NYXCORE)
+
+- feat: view-once TEXT. `sendViewOnceText(jid, text, { quoted?, mentions?, wrap? })` sends a text that can be opened once, and `sendMessage(jid, { text, viewOnce: true })` now sets the text's own `viewOnce` flag as well as the wrapper. `getViewOnceText(message)` reads one that someone sent. Experimental: the feature is still reaching phones.
+
 # 1.17.1 (NYXCORE)
 
 - fix: with `fallbackText`, a link / copy / call line no longer gets a second emoji when the button text already starts with one (`🔗 🔗 Open` is now `🔗 Open`).

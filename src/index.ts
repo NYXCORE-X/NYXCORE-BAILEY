@@ -12,6 +12,7 @@ export {
 	disappearingSeconds,
 	buttonChoices,
 	formatPairingCode,
+	getViewOnceText,
 	interactiveButton,
 	makeNyxHelpers,
 	normalizePhone,
@@ -26,7 +27,8 @@ export type {
 	ListSection,
 	NyxHelpers,
 	SendButtonsOptions,
-	SendListOptions
+	SendListOptions,
+	SendViewOnceTextOptions
 } from './Socket/nyx-helpers'
 export { makeResilientSocket, backoffDelay } from './Socket/nyx-resilient'
 export type WASocket = ReturnType<typeof makeWASocket>
