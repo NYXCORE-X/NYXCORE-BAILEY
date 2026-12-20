@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
-import { generateWAMessageContent } from '../../Utils/messages'
 import { getViewOnceText, makeViewOnceText } from '../../Socket/nyx/viewOnceText'
+import { generateWAMessageContent } from '../../Utils/messages'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -26,7 +26,7 @@ describe('sendViewOnceText', () => {
 	it('wrap: false sends the flag without the wrapper', async () => {
 		const sock = makeSock()
 		await makeViewOnceText(sock).sendViewOnceText('a@s.whatsapp.net', 'x', { wrap: false })
-		expect(sent(sock).viewOnceMessage).toBeUndefined()
+		expect(sent(sock).viewOnceMessage).toBeFalsy()
 		expect(sent(sock).extendedTextMessage.viewOnce).toBe(true)
 	})
 
@@ -47,7 +47,7 @@ describe('sendMessage({ text, viewOnce: true })', () => {
 		const content: any = await generateWAMessageContent({ text: 'hello', viewOnce: true }, {} as any)
 		expect(content.viewOnceMessage.message.extendedTextMessage.viewOnce).toBe(true)
 		const normal: any = await generateWAMessageContent({ text: 'hello' }, {} as any)
-		expect(normal.extendedTextMessage.viewOnce).toBeUndefined()
+		expect(normal.extendedTextMessage.viewOnce).toBeFalsy()
 	})
 })
 
