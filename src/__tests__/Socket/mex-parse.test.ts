@@ -21,6 +21,7 @@ describe('parseWMexContent', () => {
 		} catch (error) {
 			expect((error as any).data.preview).toContain('120363420000000000@newsletter')
 			expect((error as any).output.statusCode).toBe(502)
+			expect((error as any).data.newsletterIds).toEqual(['120363420000000000@newsletter'])
 		}
 	})
 })

@@ -97,8 +97,19 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 					type: type.toUpperCase()
 				}
 			}
-			const result = await executeWMexQuery<unknown>(variables, QueryIds.METADATA, XWAPaths.xwa2_newsletter_metadata)
-			return parseNewsletterMetadata(result)
+			try {
+				const result = await executeWMexQuery<unknown>(variables, QueryIds.METADATA, XWAPaths.xwa2_newsletter_metadata)
+				return parseNewsletterMetadata(result)
+			} catch (error) {
+				// WhatsApp answers some lookups in a binary format that cannot be read. The channel id is inside it,
+				// so hand back just the id (marked unreadable) instead of failing.
+				const id = (error as { data?: { newsletterIds?: string[] } })?.data?.newsletterIds?.[0]
+				if (id) {
+					return { id, unreadable: true } as unknown as NewsletterMetadata
+				}
+
+				throw error
+			}
 		},
 
 		newsletterFollow: (jid: string) => {
