@@ -26,6 +26,36 @@ const wMexQuery = (
 	})
 }
 
+/**
+ * Reads the JSON a w:mex reply carries. WhatsApp sometimes puts a stray byte in front of it, so when a plain parse
+ * fails the JSON object is cut out of the text. When there is no JSON at all, the error says what came instead.
+ */
+export const parseWMexContent = (content: unknown) => {
+	const text =
+		Buffer.isBuffer(content) || content instanceof Uint8Array ? Buffer.from(content).toString('utf8') : String(content)
+	try {
+		return JSON.parse(text)
+	} catch (error) {
+		const start = text.indexOf('{')
+		const end = text.lastIndexOf('}')
+		if (start >= 0 && end > start) {
+			try {
+				return JSON.parse(text.slice(start, end + 1))
+			} catch {
+				// falls through to the error below
+			}
+		}
+
+		const preview = text
+			.slice(0, 120)
+			.replace(/[^\x20-\x7e]/g, c => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`)
+		throw new Boom(`WhatsApp answered in a format Bailey cannot read: ${preview}`, {
+			statusCode: 502,
+			data: { preview, length: text.length, cause: (error as Error)?.message }
+		})
+	}
+}
+
 export const executeWMexQuery = async <T>(
 	variables: Record<string, unknown>,
 	queryId: string,
@@ -36,7 +66,7 @@ export const executeWMexQuery = async <T>(
 	const result = await wMexQuery(variables, queryId, query, generateMessageTag)
 	const child = getBinaryNodeChild(result, 'result')
 	if (child?.content) {
-		const data = JSON.parse(child.content.toString())
+		const data = parseWMexContent(child.content)
 
 		if (data.errors && data.errors.length > 0) {
 			const errorMessages = data.errors.map((err: Error) => err.message || 'Unknown error').join(', ')

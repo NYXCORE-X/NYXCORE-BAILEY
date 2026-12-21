@@ -1,3 +1,7 @@
+# 1.17.4 (NYXCORE)
+
+- fix: channel and other w:mex lookups (`newsletterMetadata`, follow, mute ...) no longer fail with `Unexpected token ... is not valid JSON` when WhatsApp puts a stray byte in front of the answer. The JSON is cut out of the text. When there is no JSON at all, the error now says what came back (`WhatsApp answered in a format Bailey cannot read: ...`, with `error.data.preview`).
+
 # 1.17.3 (NYXCORE)
 
 - feat: scheduled messages for private chats, groups and channels. `scheduleMessage(jid, content, when, opts?)` (`when` is a Date, epoch ms, a delay like `"10m"` or a date string), `listScheduled(jid?)`, `cancelScheduled(id)`, `cancelAllScheduled(jid?)`, and `setScheduleStore(store, { missed? })` with the ready-made `makeJsonFileScheduleStore(path)` so waiting messages survive a restart. Default window is 1 second to 14 days, failed sends are retried. It is bot-side: WhatsApp's own scheduling keeps the message on its servers and its format is not public, so messages only go out while the bot runs.
