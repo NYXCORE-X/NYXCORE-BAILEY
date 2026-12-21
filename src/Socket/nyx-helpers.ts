@@ -9,6 +9,7 @@
  *   polls        pollResults, votePoll
  *   payments     requestPayment
  *   view once    sendViewOnceText (+ getViewOnceText)
+ *   schedule     scheduleMessage, listScheduled, cancelScheduled, setScheduleStore
  *   buttons      sendButtons, sendList, askButtons, sendConfirm (+ parseButtonReply, interactiveButton)
  *   chats        archiveChat, unarchiveChat, lockChat, unlockChat, clearChat, deleteChat, pinChat, unpinChat,
  *                muteChat, unmuteChat, markChatRead, markChatUnread, setDisappearing, pinMessage, unpinMessage
@@ -41,6 +42,7 @@ import { type AnySock, formatPairingCode, normalizePhone, parseChannelInvite } f
 import { makeSlides } from './nyx/slides'
 import { makeSoundSticker } from './nyx/soundSticker'
 import { makeStatus } from './nyx/status'
+import { makeSchedule } from './nyx/schedule'
 import { makeStickerPack } from './nyx/stickerPack'
 import { makeViewOnceText } from './nyx/viewOnceText'
 
@@ -56,6 +58,8 @@ export type {
 } from './nyx/fun'
 export { buttonChoices, interactiveButton, parseButtonReply } from './nyx/buttons'
 export { getViewOnceText } from './nyx/viewOnceText'
+export { makeJsonFileScheduleStore, parseDelay, resolveScheduleTime, SCHEDULE_MAX_AHEAD_MS } from './nyx/schedule'
+export type { ScheduledMessage, ScheduleOptions, ScheduleStore, SetScheduleStoreOptions } from './nyx/schedule'
 export type { SendViewOnceTextOptions } from './nyx/viewOnceText'
 export type {
 	ButtonReply,
@@ -85,6 +89,7 @@ export const makeNyxHelpers = (sock: AnySock) => ({
 	...makeButtons(sock),
 	...makeFun(sock),
 	...makeViewOnceText(sock),
+	...makeSchedule(sock),
 	...makeCalls(sock),
 	...makeChatTools(sock),
 	...makePresence(sock),

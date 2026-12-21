@@ -14,10 +14,14 @@ export {
 	formatPairingCode,
 	getViewOnceText,
 	interactiveButton,
+	makeJsonFileScheduleStore,
 	makeNyxHelpers,
 	normalizePhone,
 	parseButtonReply,
-	parseChannelInvite
+	parseChannelInvite,
+	parseDelay,
+	resolveScheduleTime,
+	SCHEDULE_MAX_AHEAD_MS
 } from './Socket/nyx-helpers'
 export type {
 	ButtonReply,
@@ -26,9 +30,13 @@ export type {
 	ListRow,
 	ListSection,
 	NyxHelpers,
+	ScheduledMessage,
+	ScheduleOptions,
+	ScheduleStore,
 	SendButtonsOptions,
 	SendListOptions,
-	SendViewOnceTextOptions
+	SendViewOnceTextOptions,
+	SetScheduleStoreOptions
 } from './Socket/nyx-helpers'
 export { makeResilientSocket, backoffDelay } from './Socket/nyx-resilient'
 export type WASocket = ReturnType<typeof makeWASocket>
