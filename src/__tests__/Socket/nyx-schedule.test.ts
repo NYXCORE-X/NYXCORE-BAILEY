@@ -10,8 +10,7 @@ import {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const makeSock = () =>
-	({ sendMessage: jest.fn(async (_jid: string, _c: any, _o?: any) => ({ key: { id: 'X' } })) }) as any
+const makeSock = () => ({ sendMessage: jest.fn(async (...args: any[]) => ({ key: { id: 'X', args } })) }) as any
 
 beforeEach(() => {
 	jest.useFakeTimers()
