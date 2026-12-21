@@ -51,7 +51,13 @@ export const parseWMexContent = (content: unknown) => {
 			.replace(/[^\x20-\x7e]/g, c => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`)
 		throw new Boom(`WhatsApp answered in a format Bailey cannot read: ${preview}`, {
 			statusCode: 502,
-			data: { preview, length: text.length, cause: (error as Error)?.message }
+			data: {
+				preview,
+				length: text.length,
+				cause: (error as Error)?.message,
+				// channel ids found in the unreadable answer, so a caller can still carry on
+				newsletterIds: [...new Set([...text.matchAll(/(1203\d{10,16})@newsletter/g)].map(m => `${m[1]}@newsletter`))]
+			}
 		})
 	}
 }

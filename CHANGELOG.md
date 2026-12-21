@@ -1,3 +1,7 @@
+# 1.17.5 (NYXCORE)
+
+- fix: `newsletterMetadata` no longer fails when WhatsApp answers in a binary format that cannot be read (seen for channel links). The channel id is found inside the answer and returned as `{ id, unreadable: true }`, so `.channelcmd`-style code can still follow or listen on the channel. The error from other w:mex calls now carries `data.newsletterIds`.
+
 # 1.17.4 (NYXCORE)
 
 - fix: channel and other w:mex lookups (`newsletterMetadata`, follow, mute ...) no longer fail with `Unexpected token ... is not valid JSON` when WhatsApp puts a stray byte in front of the answer. The JSON is cut out of the text. When there is no JSON at all, the error now says what came back (`WhatsApp answered in a format Bailey cannot read: ...`, with `error.data.preview`).
