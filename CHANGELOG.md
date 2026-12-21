@@ -1,3 +1,9 @@
+# 1.17.3 (NYXCORE)
+
+- feat: scheduled messages for private chats, groups and channels. `scheduleMessage(jid, content, when, opts?)` (`when` is a Date, epoch ms, a delay like `"10m"` or a date string), `listScheduled(jid?)`, `cancelScheduled(id)`, `cancelAllScheduled(jid?)`, and `setScheduleStore(store, { missed? })` with the ready-made `makeJsonFileScheduleStore(path)` so waiting messages survive a restart. Default window is 1 second to 14 days, failed sends are retried. It is bot-side: WhatsApp's own scheduling keeps the message on its servers and its format is not public, so messages only go out while the bot runs.
+- feat: `parseDelay("1d12h")` and `resolveScheduleTime(when)` are exported.
+- docs: the Remind me, Cancel reminder and Open page (webview) buttons are drawn on Android only, not on iPhone.
+
 # 1.17.2 (NYXCORE)
 
 - feat: view-once TEXT. `sendViewOnceText(jid, text, { quoted?, mentions?, wrap? })` sends a text that can be opened once, and `sendMessage(jid, { text, viewOnce: true })` now sets the text's own `viewOnce` flag as well as the wrapper. `getViewOnceText(message)` reads one that someone sent. Experimental: the feature is still reaching phones.

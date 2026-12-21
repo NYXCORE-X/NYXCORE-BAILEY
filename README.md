@@ -112,6 +112,35 @@ const secret = getViewOnceText(msg)   // the text, or null when it is not a view
 - **Experimental.** The feature is still reaching phones (beta first). A phone that does not have it shows the text like a normal message, so do not use it for anything that must stay private.
 - Up to 4096 characters.
 
+### Scheduled messages
+
+Send a message later, to a private chat, a group or a channel.
+
+```js
+// in 10 minutes ("30s", "2h", "1d12h", "1w" work too)
+const s = await sock.scheduleMessage(jid, { text: 'Good morning!' }, '10m')
+
+// at a date: a Date, epoch milliseconds, or a date string
+await sock.scheduleMessage(groupJid, { image: { url: 'https://example.com/a.jpg' }, caption: 'Merry Christmas' }, new Date('2026-12-25T08:00:00Z'))
+await sock.scheduleMessage('1203630000000@newsletter', { text: 'New post tomorrow' }, Date.now() + 86_400_000)
+
+sock.listScheduled()           // everything waiting, soonest first
+sock.listScheduled(groupJid)   // one chat
+await sock.cancelScheduled(s.id)        // true when it was waiting
+await sock.cancelAllScheduled(groupJid) // how many were cancelled
+
+// keep waiting messages through a restart
+import { makeJsonFileScheduleStore } from '@nyxcore/nyxcorebailey'
+await sock.setScheduleStore(makeJsonFileScheduleStore('./scheduled.json'))   // call once, after connecting
+```
+
+- It works for any chat id: `@s.whatsapp.net`, `@g.us` and `@newsletter`. The message is sent with `sendMessage`, so any content that works there works here.
+- **This is bot-side scheduling.** WhatsApp's own "schedule message" feature (10 minutes to 14 days ahead) keeps the message on WhatsApp's servers, and its wire format is not public. Here Bailey keeps the message and sends it at the time, so it only goes out while your bot is running. A store (above) makes it survive a restart. `setScheduleStore(store, { missed: 'drop' })` throws away messages whose time passed while the bot was off; the default sends them late.
+- Default window: 1 second to 14 days ahead, like WhatsApp. Change it with `{ minAheadMs, maxAheadMs }`.
+- A failed send (connection down) is retried: `{ retries: 2, retryDelayMs: 5000 }`. `{ onSent(sent, item), onError(error, item) }` tell you the result. After the last try the message is dropped.
+- Put plain JSON in `content` (use `{ url }` for media) so a store can save it. A `quoted` message in `sendOptions` is not kept.
+- Your own store: `{ load(): list, save(list) }`, sync or async.
+
 ### Interactive buttons
 
 Our own buttons, no extra package. Quick replies, links, copy, call, location and pick lists, with an optional picture on top.
@@ -154,6 +183,7 @@ const tap = parseButtonReply(msg)   // { id, text, kind } or null
 ```
 
 - Up to 10 buttons per message and only one list button. Quick-reply ids must be different.
+- **Remind me, Cancel reminder and Open page (webview) are drawn on Android only.** An iPhone does not show them, so keep them for Android or add `fallbackText: true`. Quick reply, link, copy and call show on both.
 - The `<biz>` routing node is added for you. Without it WhatsApp accepts the message but shows only the text.
 - WhatsApp decides which phones draw buttons. If a phone shows only the text, add `fallbackText: true`: the choices are then also written under the text as a numbered list.
 - `askButtons` only counts an answer that belongs to THESE buttons, so a tap on an older menu is ignored.
