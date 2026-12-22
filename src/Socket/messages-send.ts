@@ -3,17 +3,19 @@ import { Boom } from '@hapi/boom'
 import { randomBytes } from 'crypto'
 import { proto } from '../../WAProto/index.js'
 import { DEFAULT_CACHE_TTLS, WA_DEFAULT_EPHEMERAL } from '../Defaults'
-import type {
-	AnyMessageContent,
-	BaileysEventMap,
-	MediaConnInfo,
-	MessageReceiptType,
-	MessageRelayOptions,
-	MiscMessageGenerationOptions,
-	SocketConfig,
-	WAMediaUpload,
-	WAMessage,
-	WAMessageKey
+import {
+	type AnyMessageContent,
+	type BaileysEventMap,
+	type CacheStore,
+	DisconnectReason,
+	type MediaConnInfo,
+	type MessageReceiptType,
+	type MessageRelayOptions,
+	type MiscMessageGenerationOptions,
+	type SocketConfig,
+	type WAMediaUpload,
+	type WAMessage,
+	type WAMessageKey
 } from '../Types'
 import {
 	aggregateMessageKeysNotFromMe,
@@ -45,6 +47,15 @@ import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex'
 import { hasFfmpeg, makeSticker as buildSticker, type StickerOptions, toVoiceNote } from '../Utils/media-helpers'
 import { downloadMediaMessage } from '../Utils/messages'
 import { getMessageReportingToken, shouldIncludeReportingToken } from '../Utils/reporting-utils'
+import {
+	buildScheduledMessageMetaNode,
+	encryptScheduledMessage,
+	getUnschedulableReason,
+	type PendingScheduledMessage,
+	pendingScheduledMessageCacheKey,
+	SCHEDULED_MESSAGE_RETENTION_SECONDS,
+	sentScheduledMessageCacheKey
+} from '../Utils/scheduled-messages'
 import {
 	buildMergedTcTokenIndexWrite,
 	isTcTokenExpired,
@@ -109,6 +120,12 @@ const getButtonNodes = (message: proto.IMessage, jid: string): BinaryNode[] | un
 	return nodes
 }
 
+/** a `scheduledTimestamp` option in unix seconds, or 0 when it is not a valid time */
+const toScheduledSeconds = (value: Date | number) => {
+	const seconds = value instanceof Date ? Math.floor(value.getTime() / 1000) : Math.floor(Number(value))
+	return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0
+}
+
 export const makeMessagesSocket = (config: SocketConfig) => {
 	const {
 		logger,
@@ -155,6 +172,14 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 
 	// Initialize message retry manager if enabled
 	const messageRetryManager = enableRecentMessageCache ? new MessageRetryManager(logger, maxMsgRetryCount) : null
+
+	/** messages you scheduled with WhatsApp's own scheduler, kept so they can be unscheduled */
+	const scheduledMessageCache: CacheStore =
+		config.scheduledMessageCache ||
+		(new NodeCache<string | PendingScheduledMessage>({
+			stdTTL: SCHEDULED_MESSAGE_RETENTION_SECONDS,
+			useClones: false
+		}) as CacheStore)
 
 	// Prevent race conditions in Signal session encryption by user
 	const encryptionMutex = makeKeyedMutex()
@@ -662,7 +687,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			additionalNodes,
 			useUserDevicesCache,
 			useCachedGroupMetadata,
-			statusJidList
+			statusJidList,
+			encMediaType
 		}: MessageRelayOptions
 	) => {
 		const meId = assertMeId(authState.creds)
@@ -722,7 +748,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 
 		await authState.keys.transaction(async () => {
 			// Look INSIDE wrappers (group status, view-once, ephemeral…) so the enc node still carries mediatype=
-			const mediaType = getMediaType(normalizeMessageContent(message) || message)
+			// a scheduled message is wrapped, so its real media type is passed in
+			const mediaType = encMediaType ?? getMediaType(normalizeMessageContent(message) || message)
 			if (mediaType) {
 				extraAttrs['mediatype'] = mediaType
 			}
@@ -1311,6 +1338,73 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		}
 	})
 
+	/** Keeps a scheduled message you sent so it can be unscheduled later */
+	const rememberScheduledMessage = async (
+		key: WAMessageKey,
+		scheduled: ReturnType<typeof encryptScheduledMessage>,
+		scheduledTimestamp: number
+	) => {
+		const pending: PendingScheduledMessage = {
+			key: { remoteJid: key.remoteJid, fromMe: true, id: key.id, participant: key.participant },
+			encIv: Buffer.from(scheduled.encIv).toString('base64'),
+			encPayload: Buffer.from(scheduled.encPayload).toString('base64'),
+			outerMessageSecret: Buffer.from(scheduled.messageSecret).toString('base64'),
+			revealKey: Buffer.from(scheduled.revealKey).toString('base64'),
+			scheduledTimestamp
+		}
+		try {
+			await scheduledMessageCache.set(pendingScheduledMessageCacheKey(scheduled.revealKeyId), pending)
+			await scheduledMessageCache.set(sentScheduledMessageCacheKey(key.remoteJid!, key.id!), scheduled.revealKeyId)
+		} catch (error) {
+			logger.warn({ error, key }, 'scheduled message could not be stored')
+		}
+	}
+
+	const forgetScheduledMessage = async (key: WAMessageKey, revealKeyId: string) => {
+		await scheduledMessageCache.del(pendingScheduledMessageCacheKey(revealKeyId))
+		await scheduledMessageCache.del(sentScheduledMessageCacheKey(key.remoteJid!, key.id!))
+	}
+
+	/**
+	 * Cancels a message you scheduled with this socket, before it is posted:
+	 * a MESSAGE_UNSCHEDULE protocol message with edit="7" and `<meta type="scheduled_message"><key rkid/></meta>`
+	 */
+	const unscheduleMessage = async (jid: string, key: WAMessageKey) => {
+		if (!key.id) {
+			throw new Boom('The scheduled message key needs an id', { statusCode: 400 })
+		}
+
+		const revealKeyId = await scheduledMessageCache.get<string>(sentScheduledMessageCacheKey(jid, key.id))
+		if (!revealKeyId) {
+			throw new Boom('No scheduled message from this socket has this key', { statusCode: 404 })
+		}
+
+		if (!(await scheduledMessageCache.get(pendingScheduledMessageCacheKey(revealKeyId)))) {
+			await scheduledMessageCache.del(sentScheduledMessageCacheKey(jid, key.id))
+			throw new Boom('This scheduled message was already posted or unscheduled', { statusCode: 404 })
+		}
+
+		const target: WAMessageKey = {
+			remoteJid: jid,
+			fromMe: true,
+			id: key.id,
+			...(key.participant ? { participant: key.participant } : {})
+		}
+		await relayMessage(
+			jid,
+			{ protocolMessage: { key: target, type: proto.Message.ProtocolMessage.Type.MESSAGE_UNSCHEDULE } },
+			{
+				messageId: generateMessageIDV2(authState.creds.me?.id),
+				additionalAttributes: { edit: '7' },
+				additionalNodes: [buildScheduledMessageMetaNode(revealKeyId)]
+			}
+		)
+		await forgetScheduledMessage(target, revealKeyId)
+		ev.emit('messages.update', [
+			{ key: target, update: { message: null, messageStubType: proto.WebMessageInfo.StubType.REVOKE } }
+		])
+	}
+
 	const messagesSock = {
 		...sock,
 		userDevicesCache,
@@ -1395,6 +1489,32 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 						: disappearingMessagesInChat
 				await groupToggleEphemeral(jid, value)
 			} else {
+				const scheduledTimestamp =
+					options.scheduledTimestamp === undefined ? undefined : toScheduledSeconds(options.scheduledTimestamp)
+				if (options.scheduledTimestamp !== undefined) {
+					if (!scheduledTimestamp) {
+						throw new Boom('scheduledTimestamp must be a Date or a time in unix seconds', { statusCode: 400 })
+					}
+
+					if (scheduledTimestamp <= unixTimestampSeconds()) {
+						throw new Boom('A message can only be scheduled for a time in the future', { statusCode: 400 })
+					}
+
+					// not channels, bots, status or broadcasts
+					if (!(isPnUser(jid) || isLidUser(jid) || isJidGroup(jid)) || isJidBot(jid)) {
+						throw new Boom('Messages can only be scheduled in individual chats and groups', { statusCode: 400 })
+					}
+
+					if (
+						('delete' in content && content.delete) ||
+						('edit' in content && content.edit) ||
+						('pin' in content && content.pin) ||
+						('react' in content && content.react)
+					) {
+						throw new Boom('Edits, deletes, pins and reactions cannot be scheduled', { statusCode: 400 })
+					}
+				}
+
 				const fullMsg = await generateWAMessage(jid, content, {
 					logger,
 					userJid,
@@ -1453,14 +1573,54 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					} as BinaryNode)
 				}
 
-				await relayMessage(jid, fullMsg.message!, {
-					messageId: fullMsg.key.id!,
-					useCachedGroupMetadata: options.useCachedGroupMetadata,
-					additionalAttributes,
-					statusJidList: options.statusJidList,
-					additionalNodes
-				})
-				if (config.emitOwnEvents) {
+				let scheduled: ReturnType<typeof encryptScheduledMessage> | undefined
+				let encMediaType: string | undefined
+				if (scheduledTimestamp) {
+					const reason = getUnschedulableReason(fullMsg.message)
+					if (reason) {
+						throw new Boom(`This message cannot be scheduled: ${reason}`, { statusCode: 400 })
+					}
+
+					// the stanza keeps the type and mediatype of the message inside; the key goes in <meta>
+					const original = fullMsg.message!
+					scheduled = encryptScheduledMessage(original)
+					additionalAttributes.type = getMessageType(original)
+					encMediaType = getMediaType(normalizeMessageContent(original) || original)
+					additionalNodes.push(
+						buildScheduledMessageMetaNode(scheduled.revealKeyId, {
+							scheduledTimestamp,
+							revealKey: scheduled.revealKey
+						})
+					)
+					fullMsg.message = scheduled.wrapped
+					await rememberScheduledMessage(fullMsg.key, scheduled, scheduledTimestamp)
+				}
+
+				try {
+					await relayMessage(jid, fullMsg.message!, {
+						messageId: fullMsg.key.id!,
+						useCachedGroupMetadata: options.useCachedGroupMetadata,
+						additionalAttributes,
+						statusJidList: options.statusJidList,
+						additionalNodes,
+						...(scheduled ? { encMediaType } : {})
+					})
+				} catch (error) {
+					// keep the record when the outcome is unknown, so a later post still matches
+					const statusCode = error instanceof Boom ? error.output.statusCode : undefined
+					if (
+						scheduled &&
+						statusCode !== DisconnectReason.timedOut &&
+						statusCode !== DisconnectReason.connectionClosed
+					) {
+						await forgetScheduledMessage(fullMsg.key, scheduled.revealKeyId)
+					}
+
+					throw error
+				}
+
+				// a scheduled message is not in the chat yet, so it is not added as an own message
+				if (config.emitOwnEvents && !scheduled) {
 					process.nextTick(async () => {
 						await messageMutex.mutex(() => upsertMessage(fullMsg, 'append'))
 					})
@@ -2110,6 +2270,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 
 	return {
 		...messagesSock,
+		scheduledMessageCache,
+		unscheduleMessage,
 		requestAppStateKey,
 		ensureAppStateKey,
 		deleteForMe,

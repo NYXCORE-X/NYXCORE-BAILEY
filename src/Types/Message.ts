@@ -340,6 +340,11 @@ export type MessageRelayOptions = MinimalRelayOptions & {
 	useUserDevicesCache?: boolean
 	/** jid list of participants for status@broadcast */
 	statusJidList?: string[]
+	/**
+	 * the `<enc>` mediatype to use instead of the one from the message. A scheduled message is sent
+	 * with the media type of the message inside it
+	 */
+	encMediaType?: string
 }
 
 export type MiscMessageGenerationOptions = MinimalRelayOptions & {
@@ -353,6 +358,12 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
 	mediaUploadTimeoutMs?: number
 	/** jid list of participants for status@broadcast */
 	statusJidList?: string[]
+	/**
+	 * Schedule the message to be posted at this time (a `Date` or unix seconds) instead of now.
+	 * Only text, or one image or video that is not view once, can be scheduled, in individual chats and groups.
+	 * WhatsApp itself keeps and posts it, so it goes out even when your bot is off.
+	 */
+	scheduledTimestamp?: Date | number
 	/** backgroundcolor for status */
 	backgroundColor?: string
 	/** font type for status */

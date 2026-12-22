@@ -94,6 +94,12 @@ export type SocketConfig = {
 	/** provide a cache to store media, so does not have to be re-uploaded */
 	mediaCache?: CacheStore
 	/**
+	 * cache for scheduled messages: the ones you scheduled (so they can be unscheduled), and, for scheduled
+	 * messages that arrive early, the ones waiting for their reveal key. In memory by default, for 30 days.
+	 * Give it a persistent store to keep them across restarts.
+	 */
+	scheduledMessageCache?: CacheStore
+	/**
 	 * map to store the retry counts for failed messages;
 	 * used to determine whether to retry a message or not */
 	msgRetryCounterCache?: CacheStore

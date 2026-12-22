@@ -1,3 +1,7 @@
+# 1.17.6 (NYXCORE)
+
+- feat: WhatsApp's own scheduled messages (ported from official Baileys 7.2.4). `sendMessage(jid, content, { scheduledTimestamp })` (a Date or unix seconds) makes WhatsApp keep the message and post it at the time, even while the bot is off. `unscheduleMessage(jid, key)` cancels one before it is posted. Text or one image/video in private chats and groups. New `scheduledMessageCache` option/property, `conditionalRevealMessage` and `MESSAGE_UNSCHEDULE` in the protobuf, and the crypto helpers in `Utils/scheduled-messages`. Receiving (showing a revealed message at post time) comes in a later version; the bot-side `scheduleMessage` is unchanged.
+
 # 1.17.5 (NYXCORE)
 
 - fix: `newsletterMetadata` no longer fails when WhatsApp answers in a binary format that cannot be read (seen for channel links). The channel id is found inside the answer and returned as `{ id, unreadable: true }`, so `.channelcmd`-style code can still follow or listen on the channel. The error from other w:mex calls now carries `data.newsletterIds`.
