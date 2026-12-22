@@ -135,11 +135,31 @@ await sock.setScheduleStore(makeJsonFileScheduleStore('./scheduled.json'))   // 
 ```
 
 - It works for any chat id: `@s.whatsapp.net`, `@g.us` and `@newsletter`. The message is sent with `sendMessage`, so any content that works there works here.
-- **This is bot-side scheduling.** WhatsApp's own "schedule message" feature (10 minutes to 14 days ahead) keeps the message on WhatsApp's servers, and its wire format is not public. Here Bailey keeps the message and sends it at the time, so it only goes out while your bot is running. A store (above) makes it survive a restart. `setScheduleStore(store, { missed: 'drop' })` throws away messages whose time passed while the bot was off; the default sends them late.
+- **This is bot-side scheduling.** (WhatsApp's own server-side scheduling is in the next section.) WhatsApp's own "schedule message" feature (10 minutes to 14 days ahead) keeps the message on WhatsApp's servers, and its wire format is not public. Here Bailey keeps the message and sends it at the time, so it only goes out while your bot is running. A store (above) makes it survive a restart. `setScheduleStore(store, { missed: 'drop' })` throws away messages whose time passed while the bot was off; the default sends them late.
 - Default window: 1 second to 14 days ahead, like WhatsApp. Change it with `{ minAheadMs, maxAheadMs }`.
 - A failed send (connection down) is retried: `{ retries: 2, retryDelayMs: 5000 }`. `{ onSent(sent, item), onError(error, item) }` tell you the result. After the last try the message is dropped.
 - Put plain JSON in `content` (use `{ url }` for media) so a store can save it. A `quoted` message in `sendOptions` is not kept.
 - Your own store: `{ load(): list, save(list) }`, sync or async.
+
+### WhatsApp's own scheduled messages
+
+The message is handed to WhatsApp, which keeps it on its servers and posts it at the time, even while your bot is off. It shows in the chat's "scheduled" list on your phone.
+
+```js
+// text, or ONE image/video, in a private chat or a group
+const sent = await sock.sendMessage(jid, { text: 'Good morning!' }, { scheduledTimestamp: new Date('2026-12-25T08:00:00Z') })
+// a number is unix seconds
+await sock.sendMessage(groupJid, { image: { url: 'https://example.com/a.jpg' }, caption: 'Merry Christmas' }, { scheduledTimestamp: Math.floor(Date.now() / 1000) + 3600 })
+
+// cancel it before it is posted (only for messages sent by this socket, same cache)
+await sock.unscheduleMessage(jid, sent.key)
+```
+
+- Only text or one image/video, not view-once. No channels, bots, status or broadcasts. No edits, deletes, pins or reactions. The time must be in the future.
+- Bailey keeps a record of each one in `sock.scheduledMessageCache` (30 days; pass your own with `config.scheduledMessageCache`) so `unscheduleMessage` works. It is in memory by default, so after a restart you can no longer cancel from the bot (use the phone).
+- This version sends and cancels. It does not yet show the revealed message when WhatsApp posts it to your bot.
+- If the chat already holds the most scheduled messages WhatsApp allows, WhatsApp refuses it. This Bailey does not wait for that answer yet, so the send can look successful; check on your phone.
+- Use `scheduleMessage` above for anything WhatsApp cannot schedule (documents, polls, channels, long delays).
 
 ### Interactive buttons
 

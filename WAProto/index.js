@@ -35562,6 +35562,7 @@ export const proto = $root.proto = (() => {
         Message.prototype.newsletterFollowerInviteMessageV2 = null;
         Message.prototype.pollResultSnapshotMessageV3 = null;
         Message.prototype.audioStickerMessage = null;
+        Message.prototype.conditionalRevealMessage = null;
 
         let $oneOfFields;
 
@@ -36141,6 +36142,12 @@ export const proto = $root.proto = (() => {
             set: $util.oneOfSetter($oneOfFields)
         });
 
+        // Virtual OneOf for proto3 optional field
+        Object.defineProperty(Message.prototype, "_conditionalRevealMessage", {
+            get: $util.oneOfGetter($oneOfFields = ["conditionalRevealMessage"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
         Message.create = function create(properties) {
             return new Message(properties);
         };
@@ -36340,6 +36347,8 @@ export const proto = $root.proto = (() => {
                 $root.proto.Message.PollResultSnapshotMessage.encode(m.pollResultSnapshotMessageV3, w.uint32(914).fork()).ldelim();
             if (m.audioStickerMessage != null && Object.hasOwnProperty.call(m, "audioStickerMessage"))
                 $root.proto.Message.FutureProofMessage.encode(m.audioStickerMessage, w.uint32(1074).fork()).ldelim();
+            if (m.conditionalRevealMessage != null && Object.hasOwnProperty.call(m, "conditionalRevealMessage"))
+                $root.proto.Message.ConditionalRevealMessage.encode(m.conditionalRevealMessage, w.uint32(962).fork()).ldelim();
             return w;
         };
 
@@ -36734,6 +36743,10 @@ export const proto = $root.proto = (() => {
                     }
                 case 134: {
                         m.audioStickerMessage = $root.proto.Message.FutureProofMessage.decode(r, r.uint32());
+                        break;
+                    }
+                case 120: {
+                        m.conditionalRevealMessage = $root.proto.Message.ConditionalRevealMessage.decode(r, r.uint32());
                         break;
                     }
                 default:
@@ -37226,6 +37239,11 @@ export const proto = $root.proto = (() => {
                     throw TypeError(".proto.Message.audioStickerMessage: object expected");
                 m.audioStickerMessage = $root.proto.Message.FutureProofMessage.fromObject(d.audioStickerMessage);
             }
+            if (d.conditionalRevealMessage != null) {
+                if (typeof d.conditionalRevealMessage !== "object")
+                    throw TypeError(".proto.Message.conditionalRevealMessage: object expected");
+                m.conditionalRevealMessage = $root.proto.Message.ConditionalRevealMessage.fromObject(d.conditionalRevealMessage);
+            }
             return m;
         };
 
@@ -37712,6 +37730,12 @@ export const proto = $root.proto = (() => {
                 d.audioStickerMessage = $root.proto.Message.FutureProofMessage.toObject(m.audioStickerMessage, o);
                 if (o.oneofs)
                     d._audioStickerMessage = "audioStickerMessage";
+            }
+            if (m.conditionalRevealMessage != null && m.hasOwnProperty("conditionalRevealMessage")) {
+                d.conditionalRevealMessage = $root.proto.Message.ConditionalRevealMessage.toObject(m.conditionalRevealMessage, o);
+                if (o.oneofs)
+                    d._conditionalRevealMessage = "conditionalRevealMessage";
+
             }
             return d;
         };
@@ -42409,6 +42433,183 @@ export const proto = $root.proto = (() => {
             };
 
             return CommentMessage;
+        })();
+
+        Message.ConditionalRevealMessage = (function() {
+
+            function ConditionalRevealMessage(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null)
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ConditionalRevealMessage.prototype.encPayload = null;
+            ConditionalRevealMessage.prototype.encIv = null;
+            ConditionalRevealMessage.prototype.conditionalRevealMessageType = null;
+            ConditionalRevealMessage.prototype.revealKeyId = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ConditionalRevealMessage.prototype, "_encPayload", {
+                get: $util.oneOfGetter($oneOfFields = ["encPayload"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ConditionalRevealMessage.prototype, "_encIv", {
+                get: $util.oneOfGetter($oneOfFields = ["encIv"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ConditionalRevealMessage.prototype, "_conditionalRevealMessageType", {
+                get: $util.oneOfGetter($oneOfFields = ["conditionalRevealMessageType"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ConditionalRevealMessage.prototype, "_revealKeyId", {
+                get: $util.oneOfGetter($oneOfFields = ["revealKeyId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ConditionalRevealMessage.create = function create(properties) {
+                return new ConditionalRevealMessage(properties);
+            };
+
+            ConditionalRevealMessage.encode = function encode(m, w) {
+                if (!w)
+                    w = $Writer.create();
+                if (m.encPayload != null && Object.hasOwnProperty.call(m, "encPayload"))
+                    w.uint32(10).bytes(m.encPayload);
+                if (m.encIv != null && Object.hasOwnProperty.call(m, "encIv"))
+                    w.uint32(18).bytes(m.encIv);
+                if (m.conditionalRevealMessageType != null && Object.hasOwnProperty.call(m, "conditionalRevealMessageType"))
+                    w.uint32(24).int32(m.conditionalRevealMessageType);
+                if (m.revealKeyId != null && Object.hasOwnProperty.call(m, "revealKeyId"))
+                    w.uint32(34).string(m.revealKeyId);
+                return w;
+            };
+
+            ConditionalRevealMessage.decode = function decode(r, l, e) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ConditionalRevealMessage();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.encPayload = r.bytes();
+                            break;
+                        }
+                    case 2: {
+                            m.encIv = r.bytes();
+                            break;
+                        }
+                    case 3: {
+                            m.conditionalRevealMessageType = r.int32();
+                            break;
+                        }
+                    case 4: {
+                            m.revealKeyId = r.string();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ConditionalRevealMessage.fromObject = function fromObject(d) {
+                if (d instanceof $root.proto.Message.ConditionalRevealMessage)
+                    return d;
+                var m = new $root.proto.Message.ConditionalRevealMessage();
+                if (d.encPayload != null) {
+                    if (typeof d.encPayload === "string")
+                        $util.base64.decode(d.encPayload, m.encPayload = $util.newBuffer($util.base64.length(d.encPayload)), 0);
+                    else if (d.encPayload.length >= 0)
+                        m.encPayload = d.encPayload;
+                }
+                if (d.encIv != null) {
+                    if (typeof d.encIv === "string")
+                        $util.base64.decode(d.encIv, m.encIv = $util.newBuffer($util.base64.length(d.encIv)), 0);
+                    else if (d.encIv.length >= 0)
+                        m.encIv = d.encIv;
+                }
+                switch (d.conditionalRevealMessageType) {
+                default:
+                    if (typeof d.conditionalRevealMessageType === "number") {
+                        m.conditionalRevealMessageType = d.conditionalRevealMessageType;
+                        break;
+                    }
+                    break;
+                case "UNKNOWN":
+                case 0:
+                    m.conditionalRevealMessageType = 0;
+                    break;
+                case "SCHEDULED_MESSAGE":
+                case 1:
+                    m.conditionalRevealMessageType = 1;
+                    break;
+                }
+                if (d.revealKeyId != null) {
+                    m.revealKeyId = String(d.revealKeyId);
+                }
+                return m;
+            };
+
+            ConditionalRevealMessage.toObject = function toObject(m, o) {
+                if (!o)
+                    o = {};
+                var d = {};
+                if (m.encPayload != null && m.hasOwnProperty("encPayload")) {
+                    d.encPayload = o.bytes === String ? $util.base64.encode(m.encPayload, 0, m.encPayload.length) : o.bytes === Array ? Array.prototype.slice.call(m.encPayload) : m.encPayload;
+                    if (o.oneofs)
+                        d._encPayload = "encPayload";
+                }
+                if (m.encIv != null && m.hasOwnProperty("encIv")) {
+                    d.encIv = o.bytes === String ? $util.base64.encode(m.encIv, 0, m.encIv.length) : o.bytes === Array ? Array.prototype.slice.call(m.encIv) : m.encIv;
+                    if (o.oneofs)
+                        d._encIv = "encIv";
+                }
+                if (m.conditionalRevealMessageType != null && m.hasOwnProperty("conditionalRevealMessageType")) {
+                    d.conditionalRevealMessageType = o.enums === String ? $root.proto.Message.ConditionalRevealMessage.ConditionalRevealMessageType[m.conditionalRevealMessageType] === undefined ? m.conditionalRevealMessageType : $root.proto.Message.ConditionalRevealMessage.ConditionalRevealMessageType[m.conditionalRevealMessageType] : m.conditionalRevealMessageType;
+                    if (o.oneofs)
+                        d._conditionalRevealMessageType = "conditionalRevealMessageType";
+                }
+                if (m.revealKeyId != null && m.hasOwnProperty("revealKeyId")) {
+                    d.revealKeyId = m.revealKeyId;
+                    if (o.oneofs)
+                        d._revealKeyId = "revealKeyId";
+                }
+                return d;
+            };
+
+            ConditionalRevealMessage.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ConditionalRevealMessage.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ConditionalRevealMessage";
+            };
+
+            ConditionalRevealMessage.ConditionalRevealMessageType = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "UNKNOWN"] = 0;
+                values[valuesById[1] = "SCHEDULED_MESSAGE"] = 1;
+                return values;
+            })();
+
+            return ConditionalRevealMessage;
         })();
 
         Message.ContactMessage = (function() {
@@ -61149,6 +61350,10 @@ export const proto = $root.proto = (() => {
                 case 30:
                     m.type = 30;
                     break;
+                case "MESSAGE_UNSCHEDULE":
+                case 32:
+                    m.type = 32;
+                    break;
                 }
                 if (d.ephemeralExpiration != null) {
                     m.ephemeralExpiration = d.ephemeralExpiration >>> 0;
@@ -61452,6 +61657,7 @@ export const proto = $root.proto = (() => {
                 values[valuesById[28] = "AI_PSI_METADATA"] = 28;
                 values[valuesById[29] = "AI_QUERY_FANOUT"] = 29;
                 values[valuesById[30] = "GROUP_MEMBER_LABEL_CHANGE"] = 30;
+                values[valuesById[32] = "MESSAGE_UNSCHEDULE"] = 32;
                 return values;
             })();
 
