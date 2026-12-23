@@ -2109,6 +2109,7 @@ message Message {
     optional KeepInChatMessage keepInChatMessage = 51;
     optional FutureProofMessage documentWithCaptionMessage = 53;
     optional RequestPhoneNumberMessage requestPhoneNumberMessage = 54;
+    optional RequestLocationMessage requestLocationMessage = 136;
     optional FutureProofMessage viewOnceMessageV2 = 55;
     optional EncReactionMessage encReactionMessage = 56;
     optional FutureProofMessage editedMessage = 58;
@@ -3444,6 +3445,10 @@ message Message {
     }
 
     message RequestPhoneNumberMessage {
+        optional ContextInfo contextInfo = 1;
+    }
+
+    message RequestLocationMessage {
         optional ContextInfo contextInfo = 1;
     }
 

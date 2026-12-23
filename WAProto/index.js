@@ -35511,6 +35511,7 @@ export const proto = $root.proto = (() => {
         Message.prototype.keepInChatMessage = null;
         Message.prototype.documentWithCaptionMessage = null;
         Message.prototype.requestPhoneNumberMessage = null;
+        Message.prototype.requestLocationMessage = null;
         Message.prototype.viewOnceMessageV2 = null;
         Message.prototype.encReactionMessage = null;
         Message.prototype.editedMessage = null;
@@ -35833,6 +35834,12 @@ export const proto = $root.proto = (() => {
         // Virtual OneOf for proto3 optional field
         Object.defineProperty(Message.prototype, "_requestPhoneNumberMessage", {
             get: $util.oneOfGetter($oneOfFields = ["requestPhoneNumberMessage"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        Object.defineProperty(Message.prototype, "_requestLocationMessage", {
+            get: $util.oneOfGetter($oneOfFields = ["requestLocationMessage"]),
             set: $util.oneOfSetter($oneOfFields)
         });
 
@@ -36245,6 +36252,8 @@ export const proto = $root.proto = (() => {
                 $root.proto.Message.FutureProofMessage.encode(m.documentWithCaptionMessage, w.uint32(426).fork()).ldelim();
             if (m.requestPhoneNumberMessage != null && Object.hasOwnProperty.call(m, "requestPhoneNumberMessage"))
                 $root.proto.Message.RequestPhoneNumberMessage.encode(m.requestPhoneNumberMessage, w.uint32(434).fork()).ldelim();
+            if (m.requestLocationMessage != null && Object.hasOwnProperty.call(m, "requestLocationMessage"))
+                $root.proto.Message.RequestLocationMessage.encode(m.requestLocationMessage, w.uint32(1090).fork()).ldelim();
             if (m.viewOnceMessageV2 != null && Object.hasOwnProperty.call(m, "viewOnceMessageV2"))
                 $root.proto.Message.FutureProofMessage.encode(m.viewOnceMessageV2, w.uint32(442).fork()).ldelim();
             if (m.encReactionMessage != null && Object.hasOwnProperty.call(m, "encReactionMessage"))
@@ -36539,6 +36548,10 @@ export const proto = $root.proto = (() => {
                     }
                 case 54: {
                         m.requestPhoneNumberMessage = $root.proto.Message.RequestPhoneNumberMessage.decode(r, r.uint32());
+                        break;
+                    }
+                case 136: {
+                        m.requestLocationMessage = $root.proto.Message.RequestLocationMessage.decode(r, r.uint32());
                         break;
                     }
                 case 55: {
@@ -36983,6 +36996,11 @@ export const proto = $root.proto = (() => {
                 if (typeof d.requestPhoneNumberMessage !== "object")
                     throw TypeError(".proto.Message.requestPhoneNumberMessage: object expected");
                 m.requestPhoneNumberMessage = $root.proto.Message.RequestPhoneNumberMessage.fromObject(d.requestPhoneNumberMessage);
+            }
+            if (d.requestLocationMessage != null) {
+                if (typeof d.requestLocationMessage !== "object")
+                    throw TypeError(".proto.Message.requestLocationMessage: object expected");
+                m.requestLocationMessage = $root.proto.Message.RequestLocationMessage.fromObject(d.requestLocationMessage);
             }
             if (d.viewOnceMessageV2 != null) {
                 if (typeof d.viewOnceMessageV2 !== "object")
@@ -37475,6 +37493,11 @@ export const proto = $root.proto = (() => {
                 d.requestPhoneNumberMessage = $root.proto.Message.RequestPhoneNumberMessage.toObject(m.requestPhoneNumberMessage, o);
                 if (o.oneofs)
                     d._requestPhoneNumberMessage = "requestPhoneNumberMessage";
+            }
+            if (m.requestLocationMessage != null && m.hasOwnProperty("requestLocationMessage")) {
+                d.requestLocationMessage = $root.proto.Message.RequestLocationMessage.toObject(m.requestLocationMessage, o);
+                if (o.oneofs)
+                    d._requestLocationMessage = "requestLocationMessage";
             }
             if (m.viewOnceMessageV2 != null && m.hasOwnProperty("viewOnceMessageV2")) {
                 d.viewOnceMessageV2 = $root.proto.Message.FutureProofMessage.toObject(m.viewOnceMessageV2, o);
@@ -62266,6 +62289,96 @@ export const proto = $root.proto = (() => {
             };
 
             return RequestPhoneNumberMessage;
+        })();
+
+        Message.RequestLocationMessage = (function() {
+
+            function RequestLocationMessage(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null)
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            RequestLocationMessage.prototype.contextInfo = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(RequestLocationMessage.prototype, "_contextInfo", {
+                get: $util.oneOfGetter($oneOfFields = ["contextInfo"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            RequestLocationMessage.create = function create(properties) {
+                return new RequestLocationMessage(properties);
+            };
+
+            RequestLocationMessage.encode = function encode(m, w) {
+                if (!w)
+                    w = $Writer.create();
+                if (m.contextInfo != null && Object.hasOwnProperty.call(m, "contextInfo"))
+                    $root.proto.ContextInfo.encode(m.contextInfo, w.uint32(10).fork()).ldelim();
+                return w;
+            };
+
+            RequestLocationMessage.decode = function decode(r, l, e) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.RequestLocationMessage();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.contextInfo = $root.proto.ContextInfo.decode(r, r.uint32());
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            RequestLocationMessage.fromObject = function fromObject(d) {
+                if (d instanceof $root.proto.Message.RequestLocationMessage)
+                    return d;
+                var m = new $root.proto.Message.RequestLocationMessage();
+                if (d.contextInfo != null) {
+                    if (typeof d.contextInfo !== "object")
+                        throw TypeError(".proto.Message.RequestLocationMessage.contextInfo: object expected");
+                    m.contextInfo = $root.proto.ContextInfo.fromObject(d.contextInfo);
+                }
+                return m;
+            };
+
+            RequestLocationMessage.toObject = function toObject(m, o) {
+                if (!o)
+                    o = {};
+                var d = {};
+                if (m.contextInfo != null && m.hasOwnProperty("contextInfo")) {
+                    d.contextInfo = $root.proto.ContextInfo.toObject(m.contextInfo, o);
+                    if (o.oneofs)
+                        d._contextInfo = "contextInfo";
+                }
+                return d;
+            };
+
+            RequestLocationMessage.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            RequestLocationMessage.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.RequestLocationMessage";
+            };
+
+            return RequestLocationMessage;
         })();
 
         Message.RequestWelcomeMessageMetadata = (function() {

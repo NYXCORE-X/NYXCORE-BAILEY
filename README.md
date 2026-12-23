@@ -161,6 +161,31 @@ await sock.unscheduleMessage(jid, sent.key)
 - If the chat already holds the most scheduled messages WhatsApp allows, WhatsApp refuses it. This Bailey does not wait for that answer yet, so the send can look successful; check on your phone.
 - Use `scheduleMessage` above for anything WhatsApp cannot schedule (documents, polls, channels, long delays).
 
+### Ported from official Baileys 7.3.0
+
+```js
+// ask someone to share their location
+await sock.sendMessage(jid, { requestLocation: true })
+
+// vote in a poll (names exactly as in the poll; [] removes your vote) and answer an event
+await sock.sendMessage(jid, { pollVote: { key: poll.key, selectedOptions: ['Friday'] } })
+await sock.sendMessage(jid, { eventResponse: { key: event.key, response: 'going' } }) // or 'notGoing', 'maybe'
+
+// keep a message in a chat with disappearing messages, and undo it
+await sock.sendMessage(jid, { keep: message.key })
+await sock.sendMessage(jid, { unkeep: message.key })
+
+// group admin reports
+await sock.groupAllowAdminReports(groupJid, true)
+await sock.groupReportMessageToAdmins(groupJid, messageId)
+const reports = await sock.groupFetchAdminReports(groupJid) // [{ messageId, reporters: [{ jid, timestamp }] }]
+const meta = await sock.groupMetadata(groupJid) // meta.allowAdminReports, meta.suspended
+```
+
+- `pollVote` and `eventResponse` need the secret of the poll or event: Bailey takes it from `sock.secretStore` or from `getMessage`, or you pass `messageSecret`.
+- Also from 7.3.0: AES-GCM data with a cut-off tag is refused, `BufferJSON.reviver` only turns real byte arrays into a Buffer, registration ids use WhatsApp Web's range, and the default WhatsApp Web version is 2.3000.1060042243.
+- Not ported (yet): offer buttons, `addPollOption`, Bun support, calls on Android sessions. Buttons, lists and quick replies already work in this Bailey.
+
 ### Interactive buttons
 
 Our own buttons, no extra package. Quick replies, links, copy, call, location and pick lists, with an optional picture on top.

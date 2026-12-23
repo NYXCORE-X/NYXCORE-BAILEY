@@ -5228,6 +5228,7 @@ export namespace proto {
         keepInChatMessage?: (proto.Message.IKeepInChatMessage|null);
         documentWithCaptionMessage?: (proto.Message.IFutureProofMessage|null);
         requestPhoneNumberMessage?: (proto.Message.IRequestPhoneNumberMessage|null);
+        requestLocationMessage?: (proto.Message.IRequestLocationMessage|null);
         viewOnceMessageV2?: (proto.Message.IFutureProofMessage|null);
         encReactionMessage?: (proto.Message.IEncReactionMessage|null);
         editedMessage?: (proto.Message.IFutureProofMessage|null);
@@ -5329,6 +5330,7 @@ export namespace proto {
         public keepInChatMessage?: (proto.Message.IKeepInChatMessage|null);
         public documentWithCaptionMessage?: (proto.Message.IFutureProofMessage|null);
         public requestPhoneNumberMessage?: (proto.Message.IRequestPhoneNumberMessage|null);
+        public requestLocationMessage?: (proto.Message.IRequestLocationMessage|null);
         public viewOnceMessageV2?: (proto.Message.IFutureProofMessage|null);
         public encReactionMessage?: (proto.Message.IEncReactionMessage|null);
         public editedMessage?: (proto.Message.IFutureProofMessage|null);
@@ -8895,6 +8897,22 @@ export namespace proto {
             public static decode(r: ($protobuf.Reader|Uint8Array), l?: number): proto.Message.RequestPhoneNumberMessage;
             public static fromObject(d: { [k: string]: any }): proto.Message.RequestPhoneNumberMessage;
             public static toObject(m: proto.Message.RequestPhoneNumberMessage, o?: $protobuf.IConversionOptions): { [k: string]: any };
+            public toJSON(): { [k: string]: any };
+            public static getTypeUrl(typeUrlPrefix?: string): string;
+        }
+
+        interface IRequestLocationMessage {
+            contextInfo?: (proto.IContextInfo|null);
+        }
+
+        class RequestLocationMessage implements IRequestLocationMessage {
+            constructor(p?: proto.Message.IRequestLocationMessage);
+            public contextInfo?: (proto.IContextInfo|null);
+            public static create(properties?: proto.Message.IRequestLocationMessage): proto.Message.RequestLocationMessage;
+            public static encode(m: proto.Message.IRequestLocationMessage, w?: $protobuf.Writer): $protobuf.Writer;
+            public static decode(r: ($protobuf.Reader|Uint8Array), l?: number): proto.Message.RequestLocationMessage;
+            public static fromObject(d: { [k: string]: any }): proto.Message.RequestLocationMessage;
+            public static toObject(m: proto.Message.RequestLocationMessage, o?: $protobuf.IConversionOptions): { [k: string]: any };
             public toJSON(): { [k: string]: any };
             public static getTypeUrl(typeUrlPrefix?: string): string;
         }

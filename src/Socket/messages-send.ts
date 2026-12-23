@@ -27,7 +27,9 @@ import {
 	encodeNewsletterMessage,
 	encodeSignedDeviceIdentity,
 	encodeWAMessage,
+	encryptEventResponse,
 	encryptMediaRetryRequest,
+	encryptPollVote,
 	extractDeviceJids,
 	generateMessageIDV2,
 	generateParticipantHashV2,
@@ -40,6 +42,7 @@ import {
 	MessageRetryManager,
 	normalizeMessageContent,
 	parseAndInjectE2ESessions,
+	sha256,
 	unixTimestampSeconds
 } from '../Utils'
 import { getUrlInfo } from '../Utils/link-preview'
@@ -118,6 +121,20 @@ const getButtonNodes = (message: proto.IMessage, jid: string): BinaryNode[] | un
 	}
 
 	return nodes
+}
+
+/** the `<meta>` attributes of a poll vote or an event answer, read from the message itself */
+const getAddonMetaAttrs = (message: proto.IMessage | null | undefined): BinaryNodeAttributes | undefined => {
+	const content = normalizeMessageContent(message)
+	if (content?.pollUpdateMessage?.vote) {
+		return { polltype: 'vote', content_type: 'add_on' }
+	}
+
+	if (content?.encEventResponseMessage) {
+		return { event_type: 'response' }
+	}
+
+	return undefined
 }
 
 /** a `scheduledTimestamp` option in unix seconds, or 0 when it is not a valid time */
@@ -1167,6 +1184,18 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 				;(stanza.content as BinaryNode[]).push(...additionalNodes)
 			}
 
+			// a poll vote and an event answer carry a <meta> marker, also on a retry that resends the stored message
+			const addonMetaAttrs = getAddonMetaAttrs(message)
+			if (addonMetaAttrs) {
+				const stanzaContent = stanza.content as BinaryNode[]
+				const meta = stanzaContent.find(node => node.tag === 'meta')
+				if (meta) {
+					Object.assign(meta.attrs, addonMetaAttrs)
+				} else {
+					stanzaContent.push({ tag: 'meta', attrs: addonMetaAttrs })
+				}
+			}
+
 			logger.debug({ msgId }, `sending message to ${participants.length} devices`)
 
 			await sendNode(stanza)
@@ -1405,6 +1434,113 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		])
 	}
 
+	/** Where the secret of a poll or an event is: given, in the secret store, or in `getMessage` */
+	const resolveAddonSecret = async (what: string, key: WAMessageKey, given?: Uint8Array) => {
+		if (!key.id || !key.remoteJid) {
+			throw new Boom(`${what} requires the key of the message it answers`, { statusCode: 400 })
+		}
+
+		let secret = given || sock.secretStore.getSecret(key.id)
+		if (!secret && config.getMessage) {
+			const stored = await config.getMessage(key)
+			secret =
+				(stored &&
+					(stored.messageContextInfo?.messageSecret ||
+						normalizeMessageContent(stored)?.messageContextInfo?.messageSecret)) ||
+				undefined
+		}
+
+		if (!secret?.length) {
+			throw new Boom(`${what}: the secret of that message is not available`, { statusCode: 404 })
+		}
+
+		return new Uint8Array(secret)
+	}
+
+	/** Who made the message and who answers it, as the encryption wants them */
+	const resolveAddonJids = (key: WAMessageKey) => {
+		const me = authState.creds.me!
+		const creator = jidNormalizedUser(key.fromMe ? me.id : key.participant || key.remoteJid!)
+		const responder = jidNormalizedUser(isLidUser(creator) && me.lid ? me.lid : me.id)
+		return { creator, responder }
+	}
+
+	/** `pollVote` and `eventResponse` are encrypted with the secret of the poll or event they answer */
+	const buildAddonContent = async (content: AnyMessageContent): Promise<proto.IMessage | undefined> => {
+		if ('pollVote' in content && content.pollVote) {
+			const { key, selectedOptions, messageSecret } = content.pollVote
+			if (!Array.isArray(selectedOptions)) {
+				throw new Boom('pollVote.selectedOptions must be an array; pass an empty one to remove the vote', {
+					statusCode: 400
+				})
+			}
+
+			const hashes = new Map<string, Uint8Array>()
+			for (const option of selectedOptions) {
+				if (typeof option === 'string' ? !option : option?.length !== 32) {
+					throw new Boom('Each poll vote option must be an option name or its 32 byte hash', { statusCode: 400 })
+				}
+
+				const hash = typeof option === 'string' ? new Uint8Array(sha256(Buffer.from(option))) : option
+				hashes.set(Buffer.from(hash).toString('base64'), hash)
+			}
+
+			const secret = await resolveAddonSecret('pollVote', key, messageSecret)
+			const { creator, responder } = resolveAddonJids(key)
+			const vote = encryptPollVote([...hashes.values()], {
+				pollCreatorJid: creator,
+				pollMsgId: key.id!,
+				pollEncKey: secret,
+				voterJid: responder
+			})
+			return {
+				pollUpdateMessage: {
+					pollCreationMessageKey: {
+						remoteJid: key.remoteJid,
+						fromMe: !!key.fromMe,
+						id: key.id,
+						...(key.participant ? { participant: key.participant } : {})
+					},
+					vote,
+					senderTimestampMs: Date.now()
+				}
+			}
+		}
+
+		if ('eventResponse' in content && content.eventResponse) {
+			const { key, response, extraGuestCount, messageSecret } = content.eventResponse
+			const T = proto.Message.EventResponseMessage.EventResponseType
+			const map = { going: T.GOING, notGoing: T.NOT_GOING, maybe: T.MAYBE } as const
+			if (!Object.prototype.hasOwnProperty.call(map, response)) {
+				throw new Boom('eventResponse.response must be going, notGoing or maybe', { statusCode: 400 })
+			}
+
+			if (extraGuestCount !== undefined && (!Number.isInteger(extraGuestCount) || extraGuestCount < 0)) {
+				throw new Boom('eventResponse.extraGuestCount must be a whole number, 0 or more', { statusCode: 400 })
+			}
+
+			const secret = await resolveAddonSecret('eventResponse', key, messageSecret)
+			const { creator, responder } = resolveAddonJids(key)
+			const enc = encryptEventResponse(
+				{ response: map[response], timestampMs: Date.now(), extraGuestCount },
+				{ eventCreatorJid: creator, eventMsgId: key.id!, eventEncKey: secret, responderJid: responder }
+			)
+			return {
+				encEventResponseMessage: {
+					eventCreationMessageKey: {
+						remoteJid: key.remoteJid,
+						fromMe: !!key.fromMe,
+						id: key.id,
+						...(key.participant ? { participant: key.participant } : {})
+					},
+					...enc
+				}
+			}
+		}
+
+		return undefined
+	}
+
 	const messagesSock = {
 		...sock,
 		userDevicesCache,
@@ -1515,28 +1651,35 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					}
 				}
 
-				const fullMsg = await generateWAMessage(jid, content, {
-					logger,
-					userJid,
-					getUrlInfo: text =>
-						getUrlInfo(text, {
-							thumbnailWidth: linkPreviewImageThumbnailWidth,
-							fetchOpts: {
-								timeout: 3_000,
-								...(httpRequestOptions || {})
-							},
+				const addonContent = await buildAddonContent(content)
+				const fullMsg = addonContent
+					? generateWAMessageFromContent(jid, addonContent, {
+							userJid,
+							messageId: options.messageId || generateMessageIDV2(sock.user?.id),
+							timestamp: options.timestamp
+						})
+					: await generateWAMessage(jid, content, {
 							logger,
-							uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
-						}),
-					//TODO: CACHE
-					getProfilePicUrl: sock.profilePictureUrl,
-					getCallLink: sock.createCallLink,
-					upload: waUploadToServer,
-					mediaCache: config.mediaCache,
-					options: config.options,
-					messageId: generateMessageIDV2(sock.user?.id),
-					...options
-				})
+							userJid,
+							getUrlInfo: text =>
+								getUrlInfo(text, {
+									thumbnailWidth: linkPreviewImageThumbnailWidth,
+									fetchOpts: {
+										timeout: 3_000,
+										...(httpRequestOptions || {})
+									},
+									logger,
+									uploadImage: generateHighQualityLinkPreview ? waUploadToServer : undefined
+								}),
+							//TODO: CACHE
+							getProfilePicUrl: sock.profilePictureUrl,
+							getCallLink: sock.createCallLink,
+							upload: waUploadToServer,
+							mediaCache: config.mediaCache,
+							options: config.options,
+							messageId: generateMessageIDV2(sock.user?.id),
+							...options
+						})
 				sock.secretStore.remember(fullMsg)
 				const isEventMsg = 'event' in content && !!content.event
 				const isDeleteMsg = 'delete' in content && !!content.delete
