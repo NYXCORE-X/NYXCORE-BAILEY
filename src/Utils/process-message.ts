@@ -318,6 +318,30 @@ export function decryptEventResponse(
 	}
 }
 
+/**
+ * Encrypt an answer to an event (the opposite of decryptEventResponse)
+ * @param response the answer
+ * @param ctx additional info about the event
+ */
+export function encryptEventResponse(
+	response: proto.Message.IEventResponseMessage,
+	{ eventCreatorJid, eventMsgId, eventEncKey, responderJid }: EventContext
+): { encPayload: Uint8Array; encIv: Uint8Array } {
+	const sign = Buffer.concat([
+		Buffer.from(eventMsgId),
+		Buffer.from(eventCreatorJid),
+		Buffer.from(responderJid),
+		Buffer.from('Event Response'),
+		new Uint8Array([1])
+	])
+	const key0 = hmacSign(eventEncKey, new Uint8Array(32), 'sha256')
+	const encKey = hmacSign(sign, key0, 'sha256')
+	const aad = Buffer.from(`${eventMsgId}\u0000${responderJid}`)
+	const encIv = randomBytes(12)
+	const payload = proto.Message.EventResponseMessage.encode(response).finish()
+	return { encPayload: aesEncryptGCM(payload, encKey, encIv, aad), encIv }
+}
+
 type SecretEditContext = {
 	/** ID of the ORIGINAL message that was edited */
 	origMsgId: string

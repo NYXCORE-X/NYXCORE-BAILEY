@@ -1,3 +1,9 @@
+# 1.17.7 (NYXCORE)
+
+- feat: from official Baileys 7.3.0: `sendMessage(jid, { requestLocation: true })`, `pollVote` and `eventResponse` through `sendMessage` (poll votes and event answers now carry the `<meta>` marker, also on a retry), `keep` / `unkeep`, group admin reports (`groupAllowAdminReports`, `groupReportMessageToAdmins`, `groupFetchAdminReports`) and `allowAdminReports` / `suspended` in the group metadata.
+- fix: AES-GCM data shorter than its tag is refused, `BufferJSON.reviver` no longer turns objects keyed by phone numbers into a Buffer, registration ids use WhatsApp Web's range (1..16380), default WhatsApp Web version 2.3000.1060042243.
+- proto: `requestLocationMessage` added to `Message`.
+
 # 1.17.6 (NYXCORE)
 
 - feat: WhatsApp's own scheduled messages (ported from official Baileys 7.2.4). `sendMessage(jid, content, { scheduledTimestamp })` (a Date or unix seconds) makes WhatsApp keep the message and post it at the time, even while the bot is off. `unscheduleMessage(jid, key)` cancels one before it is posted. Text or one image/video in private chats and groups. New `scheduledMessageCache` option/property, `conditionalRevealMessage` and `MESSAGE_UNSCHEDULE` in the protobuf, and the crypto helpers in `Utils/scheduled-messages`. Receiving (showing a revealed message at post time) comes in a later version; the bot-side `scheduleMessage` is unchanged.
