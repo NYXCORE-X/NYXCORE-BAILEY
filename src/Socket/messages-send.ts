@@ -831,8 +831,30 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					}
 				}
 
-				if (isStatus && statusJidList) {
-					participantsList.push(...statusJidList)
+				if (isStatus) {
+					if (!statusJidList?.length) {
+						logger.warn('statusJidList is empty, so nobody will see this status')
+					}
+
+					// Ported from upstream 7.3.1 (#3277): strip device suffixes, prefer the LID WhatsApp knows for each
+					// phone number, and list every person once so each of their devices gets exactly one copy.
+					const seenStatusUsers = new Set<string>()
+					for (const entry of statusJidList || []) {
+						let target = jidNormalizedUser(entry)
+						if (isPnUser(target)) {
+							try {
+								const lid = await getLIDForPN(target)
+								if (lid) target = jidNormalizedUser(lid)
+							} catch {
+								// no local mapping: keep the phone-number JID
+							}
+						}
+
+						if (!seenStatusUsers.has(target)) {
+							seenStatusUsers.add(target)
+							participantsList.push(target)
+						}
+					}
 				}
 
 				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
