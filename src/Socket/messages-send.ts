@@ -171,6 +171,32 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping)
 
+	// Ported from upstream 7.3.1 (#3277): strip device suffixes, prefer the LID WhatsApp knows for each phone
+	// number, and list every person once so each of their devices gets exactly one copy.
+	const statusAudienceTarget = async (entry: string) => {
+		const user = jidNormalizedUser(entry)
+		if (!isPnUser(user)) {
+			return user
+		}
+
+		try {
+			const lid = await getLIDForPN(user)
+			return lid ? jidNormalizedUser(lid) : user
+		} catch {
+			return user // no local mapping: keep the phone-number JID
+		}
+	}
+
+	const normaliseStatusAudience = async (statusJidList?: string[]) => {
+		if (!statusJidList?.length) {
+			logger.warn('statusJidList is empty, so nobody will see this status')
+			return []
+		}
+
+		const targets = await Promise.all(statusJidList.map(statusAudienceTarget))
+		return Array.from(new Set(targets))
+	}
+
 	/**
 	 * Set of tctoken storage JIDs with a fire-and-forget `issuePrivacyTokens` IQ in flight.
 	 * Prevents duplicate IQs from rapid back-to-back sends before `senderTimestamp` persists.
@@ -831,8 +857,8 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					}
 				}
 
-				if (isStatus && statusJidList) {
-					participantsList.push(...statusJidList)
+				if (isStatus) {
+					participantsList.push(...(await normaliseStatusAudience(statusJidList)))
 				}
 
 				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)

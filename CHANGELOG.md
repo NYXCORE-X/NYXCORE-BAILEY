@@ -1,3 +1,7 @@
+# 1.17.8 (NYXCORE)
+
+- fix: statuses reach everyone in `statusJidList` (ported from official Baileys 7.3.1, PR #3277). The list is cleaned before the device lookup: device suffixes are stripped, each phone number is swapped for the LID WhatsApp knows for it, and every person is listed once, so each of their devices gets exactly one copy. A missing or empty `statusJidList` now logs a warning ("nobody will see this status") instead of failing silently.
+
 # 1.17.7 (NYXCORE)
 
 - feat: from official Baileys 7.3.0: `sendMessage(jid, { requestLocation: true })`, `pollVote` and `eventResponse` through `sendMessage` (poll votes and event answers now carry the `<meta>` marker, also on a retry), `keep` / `unkeep`, group admin reports (`groupAllowAdminReports`, `groupReportMessageToAdmins`, `groupFetchAdminReports`) and `allowAdminReports` / `suspended` in the group metadata.
